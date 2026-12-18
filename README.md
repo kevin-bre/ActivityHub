@@ -16,4 +16,4 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Danach läuft die Anwendung unter http://127.0.0.1:8000/.
+Danach läuft die Anwendung unter http://127.0.0.1:8001/.
