@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db.models import ProtectedError
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from .models import Activity, Location, Sport
@@ -110,3 +111,17 @@ class DemoDataTests(TestCase):
         self.shift_activities(days=30)
         self.load()
         self.assertEqual(Activity.objects.filter(start__gt=timezone.now()).count(), before)
+
+
+class HomeTests(TestCase):
+    def test_shows_only_upcoming_activities(self):
+        call_command("load_demo_data", verbosity=0)
+        past = Activity.objects.first()
+        past.start = timezone.now() - timedelta(days=1)
+        past.save()
+        response = self.client.get(reverse("home"))
+        self.assertEqual(len(response.context["activities"]), Activity.objects.count() - 1)
+        self.assertNotIn(past, response.context["activities"])
+
+    def test_works_without_activities(self):
+        self.assertContains(self.client.get(reverse("home")), "Noch keine Aktivitäten")

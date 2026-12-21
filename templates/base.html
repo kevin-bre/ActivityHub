@@ -1,0 +1,29 @@
+{% load static %}<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ActivityHub{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'activities/style.css' %}">
+</head>
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="{% url 'home' %}">ActivityHub</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'profile' %}">Profil</a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="link">Abmelden</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Anmelden</a>
+        <a href="{% url 'register' %}">Registrieren</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

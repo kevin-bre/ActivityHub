@@ -1,0 +1,59 @@
+:root {
+  --green: #1f6f4a;
+  --border: #d9dfdb;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f6f8f6;
+  color: #1d2521;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+nav, main {
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header { background: var(--green); }
+nav { display: flex; align-items: center; gap: 1rem; }
+nav a, nav .link { color: white; text-decoration: none; }
+nav .brand { margin-right: auto; font-weight: bold; font-size: 1.2rem; }
+
+a { color: var(--green); }
+
+button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--green);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+button.link { padding: 0; background: none; }
+
+.card, .activities li {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+}
+.card > div { margin-bottom: 1rem; }
+.card label { display: block; font-weight: 600; }
+.card input:not([type=hidden]) {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #8a968f;
+  border-radius: 6px;
+  font: inherit;
+}
+.helptext { color: #55615a; font-size: 0.85rem; }
+.errorlist { margin: 0.25rem 0; padding: 0; list-style: none; color: #b3261e; }
+
+.activities { display: grid; gap: 0.75rem; padding: 0; list-style: none; }
+.activities span { display: block; }
+.activities p { margin: 0.5rem 0; }
