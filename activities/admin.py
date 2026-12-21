@@ -1,3 +1,12 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import Activity, Location, Sport
+
+admin.site.register(Sport)
+admin.site.register(Location)
+
+
+@admin.register(Activity)
+class ActivityAdmin(admin.ModelAdmin):
+    list_display = ["sport", "location", "start", "organizer", "max_participants"]
+    list_filter = ["sport"]
