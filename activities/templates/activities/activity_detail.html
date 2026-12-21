@@ -4,6 +4,7 @@
 
 {% block content %}
   <h1>{{ activity.sport }}</h1>
+  {% if activity.cancelled %}<p class="cancelled">Abgesagt</p>{% endif %}
   <div class="card">
     <dl>
       <dt>Wann</dt>
@@ -17,4 +18,10 @@
     </dl>
     {% if activity.description %}{{ activity.description|linebreaks }}{% endif %}
   </div>
+  {% if activity.organizer == user and activity.is_editable %}
+    <p>
+      <a class="button" href="{% url 'activity_edit' activity.pk %}">Bearbeiten</a>
+      <a class="button danger" href="{% url 'activity_cancel' activity.pk %}">Absagen</a>
+    </p>
+  {% endif %}
 {% endblock %}

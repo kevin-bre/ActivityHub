@@ -5,4 +5,7 @@ from . import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("aktivitaeten/<int:pk>/", views.activity_detail, name="activity_detail"),
+    path("aktivitaeten/neu/", views.activity_create, name="activity_create"),
+    path("aktivitaeten/<int:pk>/bearbeiten/", views.activity_edit, name="activity_edit"),
+    path("aktivitaeten/<int:pk>/absagen/", views.activity_cancel, name="activity_cancel"),
 ]

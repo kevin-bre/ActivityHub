@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} – ActivityHub{% endblock %}
+
+{% block content %}
+  <h1>{{ title }}</h1>
+  <form class="card" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button>Speichern</button>
+  </form>
+{% endblock %}

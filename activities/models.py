@@ -51,6 +51,7 @@ class Activity(models.Model):
     max_participants = models.PositiveSmallIntegerField(
         "Maximale Teilnehmerzahl", validators=[MinValueValidator(2)]
     )
+    cancelled = models.BooleanField("Abgesagt", default=False)
 
     class Meta:
         ordering = ["start"]
@@ -60,3 +61,7 @@ class Activity(models.Model):
     def __str__(self):
         start = timezone.localtime(self.start)
         return f"{self.sport} – {self.location}, {start:%d.%m.%Y %H:%M}"
+
+    @property
+    def is_editable(self):
+        return not self.cancelled and self.start > timezone.now()

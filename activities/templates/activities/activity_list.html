@@ -2,6 +2,7 @@
   {% for activity in activities %}
     <li>
       <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a>
+      {% if activity.cancelled %}<strong class="cancelled">Abgesagt</strong>{% endif %}
       <span>{{ activity.start|date:"D, d.m.Y, H:i" }} Uhr</span>
       <span>{{ activity.location }}</span>
     </li>

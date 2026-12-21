@@ -1,9 +1,38 @@
 from django import forms
+from django.utils import timezone
 
-from .models import Sport
+from .models import Activity, Sport
 
 
 class SportFilterForm(forms.Form):
     sport = forms.ModelChoiceField(
         Sport.objects.all(), required=False, label="Sportart", empty_label="Alle Sportarten"
     )
+
+
+class ActivityForm(forms.ModelForm):
+    class Meta:
+        model = Activity
+        fields = ["sport", "location", "start", "max_participants", "description"]
+        widgets = {
+            # Browsers only accept this exact format for datetime-local fields
+            "start": forms.DateTimeInput(
+                attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
+            ),
+            "description": forms.Textarea(attrs={"rows": 4}),
+        }
+
+    def clean_start(self):
+        start = self.cleaned_data["start"]
+        if start <= timezone.now():
+            raise forms.ValidationError("Der Beginn muss in der Zukunft liegen.")
+        return start
+
+    def clean(self):
+        cleaned_data = super().clean()
+        sport = cleaned_data.get("sport")
+        location = cleaned_data.get("location")
+        if sport and location and sport not in location.sports.all():
+            available = ", ".join(str(sport) for sport in location.sports.all())
+            self.add_error("location", f"An diesem Ort gibt es nur: {available}.")
+        return cleaned_data

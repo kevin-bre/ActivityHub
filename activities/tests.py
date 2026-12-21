@@ -149,3 +149,87 @@ class DetailTests(TestCase):
 
     def test_unknown_activity_is_not_found(self):
         self.assertEqual(self.client.get("/aktivitaeten/999/").status_code, 404)
+
+
+class ManageActivityTests(TestCase):
+    def setUp(self):
+        call_command("load_demo_data", verbosity=0)
+        self.activity = Activity.objects.filter(organizer__username="lena").first()
+        self.client.force_login(self.activity.organizer)
+        self.data = {
+            "sport": self.activity.sport.pk,
+            "location": self.activity.location.pk,
+            "start": f"{timezone.localtime() + timedelta(days=4):%Y-%m-%dT%H:%M}",
+            "max_participants": 8,
+            "description": "Neu",
+        }
+
+    def url(self, name, activity=None):
+        return reverse(name, args=[(activity or self.activity).pk])
+
+    def test_create_sets_organizer(self):
+        response = self.client.post(reverse("activity_create"), self.data)
+        activity = Activity.objects.latest("pk")
+        self.assertRedirects(response, self.url("activity_detail", activity))
+        self.assertEqual(activity.organizer, self.activity.organizer)
+        self.assertEqual(f"{timezone.localtime(activity.start):%Y-%m-%dT%H:%M}", self.data["start"])
+
+    def test_create_rejects_invalid_input(self):
+        other_sport = Sport.objects.exclude(locations=self.activity.location).first()
+        count = Activity.objects.count()
+        for field, value, error_field in (
+            ("start", "2020-01-01T10:00", "start"),
+            ("max_participants", 1, "max_participants"),
+            ("sport", other_sport.pk, "location"),
+        ):
+            with self.subTest(field):
+                response = self.client.post(reverse("activity_create"), self.data | {field: value})
+                self.assertIn(error_field, response.context["form"].errors)
+        self.assertEqual(Activity.objects.count(), count)
+
+    def test_edit_form_contains_current_start(self):
+        response = self.client.get(self.url("activity_edit"))
+        self.assertContains(
+            response, f'value="{timezone.localtime(self.activity.start):%Y-%m-%dT%H:%M}"'
+        )
+
+    def test_edit_changes_activity(self):
+        self.client.post(self.url("activity_edit"), self.data)
+        self.activity.refresh_from_db()
+        self.assertEqual(self.activity.description, "Neu")
+
+    def test_cancel_needs_confirmation(self):
+        self.client.get(self.url("activity_cancel"))
+        self.activity.refresh_from_db()
+        self.assertFalse(self.activity.cancelled)
+
+    def test_cancelled_activity_is_marked_and_hidden_from_home(self):
+        self.client.post(self.url("activity_cancel"))
+        self.assertContains(self.client.get(self.url("activity_detail")), "Abgesagt")
+        self.assertContains(self.client.get(reverse("profile")), "Abgesagt")
+        self.assertNotIn(self.activity, self.client.get(reverse("home")).context["activities"])
+
+    def test_cancelled_or_past_activity_cannot_be_changed(self):
+        for changes in ({"cancelled": True}, {"start": timezone.now() - timedelta(hours=1)}):
+            Activity.objects.filter(pk=self.activity.pk).update(**changes)
+            for name in ("activity_edit", "activity_cancel"):
+                with self.subTest(name, **changes):
+                    self.assertEqual(self.client.post(self.url(name), self.data).status_code, 404)
+                    self.assertNotContains(
+                        self.client.get(self.url("activity_detail")), self.url(name)
+                    )
+            Activity.objects.filter(pk=self.activity.pk).update(cancelled=False)
+
+    def test_other_users_cannot_change_activity(self):
+        self.client.force_login(get_user_model().objects.get(username="jonas"))
+        for name in ("activity_edit", "activity_cancel"):
+            self.assertEqual(self.client.post(self.url(name), self.data).status_code, 404)
+            self.assertNotContains(self.client.get(self.url("activity_detail")), self.url(name))
+        self.activity.refresh_from_db()
+        self.assertFalse(self.activity.cancelled)
+        self.assertNotEqual(self.activity.description, "Neu")
+
+    def test_login_is_required(self):
+        self.client.logout()
+        for url in (reverse("activity_create"), self.url("activity_edit"), self.url("activity_cancel")):
+            self.assertRedirects(self.client.post(url, self.data), f"{reverse('login')}?next={url}")

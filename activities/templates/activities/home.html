@@ -2,6 +2,7 @@
 
 {% block content %}
   <h1>Nächste Aktivitäten</h1>
+  <p><a class="button" href="{% url 'activity_create' %}">Aktivität anlegen</a></p>
   <form class="filter" method="get">
     {{ filter_form.sport.label_tag }}
     {{ filter_form.sport }}

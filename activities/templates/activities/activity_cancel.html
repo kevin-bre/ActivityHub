@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Aktivität absagen – ActivityHub{% endblock %}
+
+{% block content %}
+  <h1>Aktivität absagen</h1>
+  <form class="card" method="post">
+    {% csrf_token %}
+    <p>Möchtest du „{{ activity }}“ wirklich absagen? Das lässt sich nicht rückgängig machen.</p>
+    <button class="danger">Absagen</button>
+    <a href="{% url 'activity_detail' activity.pk %}">Zurück</a>
+  </form>
+{% endblock %}

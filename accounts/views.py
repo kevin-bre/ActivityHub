@@ -16,5 +16,5 @@ def register(request):
 
 @login_required
 def profile(request):
-    activities = request.user.organized_activities.select_related("sport", "location", "organizer")
+    activities = request.user.organized_activities.select_related("sport", "location")
     return render(request, "accounts/profile.html", {"activities": activities})
