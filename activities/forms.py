@@ -6,7 +6,12 @@ from .models import Activity, Sport
 
 class SportFilterForm(forms.Form):
     sport = forms.ModelChoiceField(
-        Sport.objects.all(), required=False, label="Sportart", empty_label="Alle Sportarten"
+        Sport.objects.all(),
+        required=False,
+        label="Sportart",
+        empty_label="Alle Sportarten",
+        # Apply the filter as soon as a sport is selected
+        widget=forms.Select(attrs={"onchange": "this.form.submit()"}),
     )
 
 
