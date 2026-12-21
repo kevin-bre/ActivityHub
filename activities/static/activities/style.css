@@ -44,8 +44,8 @@ button.link { padding: 0; background: none; }
 }
 .card > div { margin-bottom: 1rem; }
 .card label { display: block; font-weight: 600; }
-.card input:not([type=hidden]) {
-  width: 100%;
+.card input:not([type=hidden]), .card select, .card textarea { width: 100%; }
+input, select, textarea {
   padding: 0.5rem;
   border: 1px solid #8a968f;
   border-radius: 6px;
@@ -55,5 +55,15 @@ button.link { padding: 0; background: none; }
 .errorlist { margin: 0.25rem 0; padding: 0; list-style: none; color: #b3261e; }
 
 .activities { display: grid; gap: 0.75rem; padding: 0; list-style: none; }
+.activities li { position: relative; }
+.activities li:has(a):hover { border-color: var(--green); }
+.activities a { font-weight: bold; text-decoration: none; }
+/* Makes the whole card clickable, not just the link text */
+.activities a::after { position: absolute; inset: 0; content: ""; }
 .activities span { display: block; }
-.activities p { margin: 0.5rem 0; }
+
+.filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0; }
+dt { font-weight: 600; }
+dd { margin: 0; }

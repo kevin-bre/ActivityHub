@@ -1,11 +1,9 @@
 <ul class="activities">
   {% for activity in activities %}
     <li>
-      <strong>{{ activity.sport }}</strong>
+      <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a>
       <span>{{ activity.start|date:"D, d.m.Y, H:i" }} Uhr</span>
-      <span>{{ activity.location }}, {{ activity.location.address }}</span>
-      {% if activity.description %}<p>{{ activity.description }}</p>{% endif %}
-      <small>Veranstaltet von {{ activity.organizer }}, höchstens {{ activity.max_participants }} Personen</small>
+      <span>{{ activity.location }}</span>
     </li>
   {% empty %}
     <li>Noch keine Aktivitäten.</li>

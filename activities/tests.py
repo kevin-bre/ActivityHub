@@ -125,3 +125,27 @@ class HomeTests(TestCase):
 
     def test_works_without_activities(self):
         self.assertContains(self.client.get(reverse("home")), "Noch keine Aktivitäten")
+
+    def test_filter_by_sport(self):
+        call_command("load_demo_data", verbosity=0)
+        sport = Sport.objects.get(name="Fußball")
+        activities = self.client.get(reverse("home"), {"sport": sport.pk}).context["activities"]
+        self.assertEqual({activity.sport for activity in activities}, {sport})
+
+    def test_invalid_filter_shows_everything(self):
+        call_command("load_demo_data", verbosity=0)
+        for value in ("abc", "999", ""):
+            response = self.client.get(reverse("home"), {"sport": value})
+            self.assertEqual(len(response.context["activities"]), Activity.objects.count())
+
+
+class DetailTests(TestCase):
+    def test_home_links_to_detail_page_with_description(self):
+        call_command("load_demo_data", verbosity=0)
+        activity = Activity.objects.exclude(description="").first()
+        url = reverse("activity_detail", args=[activity.pk])
+        self.assertContains(self.client.get(reverse("home")), f'href="{url}"')
+        self.assertContains(self.client.get(url), activity.description)
+
+    def test_unknown_activity_is_not_found(self):
+        self.assertEqual(self.client.get("/aktivitaeten/999/").status_code, 404)

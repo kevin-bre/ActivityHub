@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}{{ activity.sport }} – ActivityHub{% endblock %}
+
+{% block content %}
+  <h1>{{ activity.sport }}</h1>
+  <div class="card">
+    <dl>
+      <dt>Wann</dt>
+      <dd>{{ activity.start|date:"l, d.m.Y, H:i" }} Uhr</dd>
+      <dt>Wo</dt>
+      <dd>{{ activity.location }}<br>{{ activity.location.address }}</dd>
+      <dt>Veranstaltet von</dt>
+      <dd>{{ activity.organizer }}</dd>
+      <dt>Teilnehmer</dt>
+      <dd>höchstens {{ activity.max_participants }}</dd>
+    </dl>
+    {% if activity.description %}{{ activity.description|linebreaks }}{% endif %}
+  </div>
+{% endblock %}

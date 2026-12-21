@@ -2,5 +2,10 @@
 
 {% block content %}
   <h1>Nächste Aktivitäten</h1>
+  <form class="filter" method="get">
+    {{ filter_form.sport.label_tag }}
+    {{ filter_form.sport }}
+    <button>Filtern</button>
+  </form>
   {% include "activities/activity_list.html" %}
 {% endblock %}
