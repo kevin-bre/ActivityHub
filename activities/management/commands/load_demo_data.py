@@ -1,0 +1,72 @@
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.utils import timezone
+
+from activities.models import Activity, Location, Sport
+
+SPORTS = ["Fußball", "Basketball", "Volleyball", "Laufen"]
+
+# Name, address, latitude, longitude, sports (coordinates from OpenStreetMap)
+LOCATIONS = [
+    ("Sportanlage Süd", "Ilsungstraße 15c, 86161 Augsburg", 48.3409257, 10.9111725, ["Fußball", "Laufen"]),
+    ("Erhard-Wunderlich-Sporthalle", "Ulrich-Hofmaier-Straße 30, 86159 Augsburg", 48.3564180, 10.8801108, ["Basketball", "Volleyball"]),
+    ("Wittelsbacher Park", "Antonsviertel, Augsburg", 48.3583320, 10.8824270, ["Laufen", "Volleyball"]),
+    ("Reesepark", "Kriegshaber, Augsburg", 48.3765557, 10.8652898, ["Fußball", "Basketball"]),
+]
+
+# Sport, location, organizer, days from today, hour, max participants, description
+ACTIVITIES = [
+    ("Fußball", "Sportanlage Süd", "lena", 2, 18, 10, "Lockeres Spiel, alle Niveaus willkommen."),
+    ("Laufen", "Wittelsbacher Park", "demo", 3, 9, 6, "Gemütliche Runde, etwa 5 km."),
+    ("Basketball", "Reesepark", "jonas", 5, 17, 6, "3 gegen 3, Ball ist vorhanden."),
+    ("Volleyball", "Erhard-Wunderlich-Sporthalle", "lena", 7, 19, 12, "Bitte Hallenschuhe mitbringen."),
+    ("Fußball", "Reesepark", "demo", 9, 16, 14, ""),
+]
+
+
+class Command(BaseCommand):
+    help = "Legt Beispieldaten und den Demo-Login an. Vorhandene Einträge bleiben unverändert."
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        User = get_user_model()
+        if not User.objects.filter(username="demo").exists():
+            # Public login for local demos only, see README
+            User.objects.create_superuser("demo", password="demo")
+        for username in ("lena", "jonas"):
+            if not User.objects.filter(username=username).exists():
+                User.objects.create_user(username)
+
+        for name in SPORTS:
+            Sport.objects.get_or_create(name=name)
+
+        for name, address, latitude, longitude, sports in LOCATIONS:
+            location, created = Location.objects.get_or_create(
+                name=name,
+                address=address,
+                defaults={"latitude": latitude, "longitude": longitude},
+            )
+            if created:
+                location.sports.set(Sport.objects.filter(name__in=sports))
+
+        today = timezone.localtime().replace(minute=0, second=0, microsecond=0)
+        for sport, location, organizer, days, hour, max_participants, description in ACTIVITIES:
+            address = next(entry[1] for entry in LOCATIONS if entry[0] == location)
+            key = {
+                "sport": Sport.objects.get(name=sport),
+                "location": Location.objects.get(name=location, address=address),
+                "organizer": User.objects.get(username=organizer),
+            }
+            if not Activity.objects.filter(**key, start__gt=timezone.now()).exists():
+                Activity.objects.create(
+                    **key,
+                    start=(today + timedelta(days=days)).replace(hour=hour),
+                    max_participants=max_participants,
+                    description=description,
+                )
+
+        if options["verbosity"]:
+            self.stdout.write(self.style.SUCCESS("Beispieldaten sind angelegt."))

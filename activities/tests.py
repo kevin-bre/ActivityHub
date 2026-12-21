@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db.models import ProtectedError
 from django.test import TestCase
 from django.utils import timezone
@@ -56,3 +57,56 @@ class ModelTests(TestCase):
         for used in (self.football, self.location):
             with self.assertRaises(ProtectedError):
                 used.delete()
+
+
+class DemoDataTests(TestCase):
+    def load(self):
+        call_command("load_demo_data", verbosity=0)
+
+    def test_creates_valid_upcoming_activities(self):
+        self.load()
+        self.assertTrue(Activity.objects.exists())
+        for activity in Activity.objects.all():
+            activity.full_clean()
+            self.assertGreater(activity.start, timezone.now())
+            self.assertIn(activity.sport, activity.location.sports.all())
+
+    def test_demo_user_can_log_in(self):
+        self.load()
+        self.assertTrue(self.client.login(username="demo", password="demo"))
+        self.assertEqual(self.client.get("/admin/").status_code, 200)
+
+    def test_running_twice_creates_no_duplicates(self):
+        self.load()
+        models = (Sport, Location, Activity, get_user_model())
+        before = [model.objects.count() for model in models]
+        self.load()
+        self.assertEqual([model.objects.count() for model in models], before)
+
+    def test_keeps_existing_data(self):
+        user = get_user_model().objects.create_user("demo", password="own-password")
+        Sport.objects.create(name="Fußball")
+        self.load()
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("own-password"))
+        self.assertFalse(user.is_superuser)
+        self.assertEqual(Sport.objects.filter(name="Fußball").count(), 1)
+
+    def shift_activities(self, days):
+        for activity in Activity.objects.all():
+            activity.start -= timedelta(days=days)
+            activity.save()
+
+    def test_running_again_next_day_creates_no_duplicates(self):
+        self.load()
+        before = Activity.objects.count()
+        self.shift_activities(days=1)
+        self.load()
+        self.assertEqual(Activity.objects.count(), before)
+
+    def test_past_activities_are_replaced_by_new_ones(self):
+        self.load()
+        before = Activity.objects.count()
+        self.shift_activities(days=30)
+        self.load()
+        self.assertEqual(Activity.objects.filter(start__gt=timezone.now()).count(), before)
