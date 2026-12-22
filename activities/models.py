@@ -33,10 +33,17 @@ class Location(models.Model):
 
 
 class ActivityQuerySet(models.QuerySet):
-    def upcoming(self):
-        """Planned and currently running activities."""
+    def not_over(self):
         now = timezone.now()
-        return self.filter(models.Q(start__gte=now) | models.Q(end__gt=now), cancelled=False)
+        return self.filter(models.Q(start__gte=now) | models.Q(end__gt=now))
+
+    def over(self):
+        now = timezone.now()
+        return self.filter(models.Q(start__lt=now, end=None) | models.Q(end__lte=now))
+
+    def upcoming(self):
+        """Planned and currently running activities that were not cancelled."""
+        return self.not_over().filter(cancelled=False)
 
     def for_list(self):
         """Load everything a list shows, so that it does not need a query per activity."""

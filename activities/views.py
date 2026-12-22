@@ -24,6 +24,7 @@ def filter_activities(request):
     filter_form.is_valid()
     sport = filter_form.cleaned_data.get("sport")
     words = filter_form.cleaned_data.get("q", "").split()
+    level = filter_form.cleaned_data.get("level")
     followed = filter_form.cleaned_data.get("followed", False)
     if sport:
         activities = activities.filter(sport=sport)
@@ -34,6 +35,8 @@ def filter_activities(request):
             | Q(location__address__icontains=word)
             | Q(description__icontains=word)
         )
+    if level:
+        activities = activities.filter(level__in=[level, Activity.Level.ALL])
     if followed:
         activities = activities.filter(organizer__followers__user=request.user)
     return activities, {
@@ -41,8 +44,8 @@ def filter_activities(request):
         "suggestions": sorted(suggestions),
         "sport": sport,
         "words": words,
-        "followed": followed,
-        "is_filtered": bool(sport or words or followed),
+        "only_activities": bool(level or followed),
+        "is_filtered": bool(sport or words or level or followed),
     }
 
 
@@ -60,8 +63,8 @@ def activity_map(request):
         matching = matching.filter(
             Q(name__icontains=word) | Q(address__icontains=word) | Q(sports__name__icontains=word)
         )
-    if context["followed"]:
-        # Nobody follows a location, so here only its activities count
+    if context["only_activities"]:
+        # Locations have no level or followers, so only their activities count
         matching = matching.none()
     matching_ids = set(matching.values_list("pk", flat=True))
 

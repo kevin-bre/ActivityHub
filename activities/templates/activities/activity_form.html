@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ title }} – ActivityHub{% endblock %}
 
@@ -10,4 +11,5 @@
     <button>Speichern</button>
     <a class="button secondary" href="{% if form.instance.pk %}{% url 'activity_detail' form.instance.pk %}{% else %}{% url 'home' %}{% endif %}">Abbrechen</a>
   </form>
+  <script src="{% static 'activities/activity_form.js' %}"></script>
 {% endblock %}

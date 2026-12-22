@@ -202,3 +202,49 @@ class FollowTests(TestCase):
         response = self.client.get(reverse("activity_detail", args=[self.by_ben.pk]))
         for user in (self.ben, self.carl):
             self.assertContains(response, self.url("user_page", user))
+
+
+class ProfileActivitiesTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.anna, self.ben = [User.objects.create_user(name) for name in ("anna", "ben")]
+        self.sport = Sport.objects.create(name="Fußball")
+        self.location = Location.objects.create(
+            name="Platz", address="Weg 1", latitude=48.3, longitude=10.9
+        )
+        self.client.force_login(self.anna)
+
+    def create_activity(self, organizer, hours, **changes):
+        activity = Activity.objects.create(
+            sport=self.sport,
+            location=self.location,
+            organizer=organizer,
+            start=timezone.now() + timedelta(hours=hours),
+            max_participants=4,
+            **changes,
+        )
+        activity.participants.add(self.anna)
+        return activity
+
+    def test_past_activities_are_listed_separately_newest_first(self):
+        old = self.create_activity(self.anna, -48)
+        recent = self.create_activity(self.ben, -24)
+        own = self.create_activity(self.anna, 24)
+        joined = self.create_activity(self.ben, 24)
+        context = self.client.get(reverse("profile")).context
+        self.assertEqual(list(context["activities"]), [own])
+        self.assertEqual(list(context["joined_activities"]), [joined])
+        self.assertEqual(list(context["past_activities"]), [recent, old])
+
+    def test_running_activity_is_not_past_until_it_ends(self):
+        running = self.create_activity(self.anna, -1, end=timezone.now() + timedelta(hours=1))
+        ended = self.create_activity(self.anna, -2, end=timezone.now() - timedelta(hours=1))
+        context = self.client.get(reverse("profile")).context
+        self.assertEqual(list(context["activities"]), [running])
+        self.assertEqual(list(context["past_activities"]), [ended])
+
+    def test_cancelled_activity_stays_visible_until_its_start(self):
+        cancelled = self.create_activity(self.ben, 24, cancelled=True)
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(list(response.context["joined_activities"]), [cancelled])
+        self.assertContains(response, "Abgesagt")

@@ -10,6 +10,12 @@
   {% include "activities/activity_list.html" %}
   <h2>Ich nehme teil</h2>
   {% include "activities/activity_list.html" with activities=joined_activities %}
+  {% if past_activities %}
+    <details>
+      <summary>Vergangene Aktivitäten ({{ past_activities|length }})</summary>
+      {% include "activities/activity_list.html" with activities=past_activities %}
+    </details>
+  {% endif %}
   <h2>Ich folge</h2>
   <ul>
     {% for person in following %}

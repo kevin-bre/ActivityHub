@@ -27,8 +27,10 @@ def profile(request):
     organized = request.user.organized_activities.all()
     joined = request.user.joined_activities.exclude(organizer=request.user)
     context = {
-        "activities": organized.for_list(),
-        "joined_activities": joined.for_list(),
+        "activities": organized.not_over().for_list(),
+        "joined_activities": joined.not_over().for_list(),
+        # Organizers always take part, so this includes their own activities
+        "past_activities": request.user.joined_activities.over().for_list().order_by("-start"),
         "following": get_user_model().objects.filter(followers__user=request.user).order_by("username"),
     }
     return render(request, "accounts/profile.html", context)

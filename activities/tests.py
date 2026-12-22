@@ -462,9 +462,8 @@ class MapTests(TestCase):
         url = f"{reverse('activity_create')}?location={self.park.pk}"
         self.assertContains(self.client.get(reverse("map")), url)
         self.client.force_login(get_user_model().objects.get(username="lena"))
-        self.assertContains(
-            self.client.get(url), f'<option value="{self.park.pk}" selected>Reesepark</option>', html=True
-        )
+        form = self.client.get(url).context["form"]
+        self.assertRegex(str(form["location"]), rf'<option value="{self.park.pk}"[^>]* selected')
         self.assertEqual(
             self.client.get(reverse("activity_create"), {"location": "abc"}).status_code, 200
         )
@@ -637,3 +636,51 @@ class CommentTests(TestCase):
             query_counts.append(len(queries))
         self.assertEqual(list(response.context["comments"]), comments)
         self.assertEqual(len(set(query_counts)), 1, query_counts)
+
+
+class LevelFilterTests(TestCase):
+    def setUp(self):
+        user = get_user_model().objects.create_user("anna")
+        sport = Sport.objects.create(name="Fußball")
+        self.activities = {}
+        for level in Activity.Level.values:
+            location = Location.objects.create(name=level, address="Weg 1", latitude=48.3, longitude=10.9)
+            self.activities[level] = Activity.objects.create(
+                sport=sport,
+                location=location,
+                organizer=user,
+                start=timezone.now() + timedelta(days=1),
+                level=level,
+                max_participants=4,
+            )
+
+    def test_shows_chosen_level_and_activities_for_all_levels(self):
+        response = self.client.get(reverse("home"), {"level": "beginner"})
+        expected = [self.activities["all"], self.activities["beginner"]]
+        self.assertCountEqual(response.context["activities"], expected)
+
+    def test_map_hides_locations_without_matching_activities(self):
+        response = self.client.get(reverse("map"), {"level": "expert"})
+        names = [location.name for location in response.context["locations"]]
+        self.assertCountEqual(names, ["all", "expert"])
+
+    def test_empty_or_invalid_level_shows_everything(self):
+        for level in ("", "unknown"):
+            with self.subTest(level):
+                response = self.client.get(reverse("home"), {"level": level})
+                self.assertEqual(len(response.context["activities"]), 4)
+
+
+class LocationChoiceTests(TestCase):
+    def test_forms_say_which_sports_a_location_offers(self):
+        call_command("load_demo_data", verbosity=0)
+        self.client.force_login(get_user_model().objects.get(username="lena"))
+        location = Location.objects.get(name="Reesepark")
+        sports = " ".join(str(sport.pk) for sport in location.sports.all())
+        for name in ("activity_create", "activity_spontaneous"):
+            with self.subTest(name):
+                self.assertContains(
+                    self.client.get(reverse(name)),
+                    f'<option value="{location.pk}" data-sports="{sports}">Reesepark</option>',
+                    html=True,
+                )

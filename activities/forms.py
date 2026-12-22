@@ -3,7 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
-from .models import Activity, Comment, Sport
+from .models import Activity, Comment, Location, Sport
 
 
 class ActivityFilterForm(forms.Form):
@@ -21,11 +21,34 @@ class ActivityFilterForm(forms.Form):
     sport = forms.ModelChoiceField(
         Sport.objects.all(), required=False, label="Sportart", empty_label="Alle Sportarten"
     )
+    level = forms.ChoiceField(
+        choices=[
+            ("", "Alle anzeigen"),
+            *(choice for choice in Activity.Level.choices if choice[0] != Activity.Level.ALL),
+        ],
+        required=False,
+        label="Niveau",
+    )
     followed = forms.BooleanField(required=False, label="Nur Leute, denen ich folge")
+
+
+class LocationSelect(forms.Select):
+    """Adds the sports of every location, activity_form.js uses them to hide other locations."""
+
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        if value:
+            sports = value.instance.sports.all()
+            option["attrs"]["data-sports"] = " ".join(str(sport.pk) for sport in sports)
+        return option
 
 
 class SportLocationForm(forms.ModelForm):
     """Checks that the chosen sport is available at the chosen location."""
+
+    location = forms.ModelChoiceField(
+        Location.objects.prefetch_related("sports"), label="Ort", widget=LocationSelect
+    )
 
     def clean(self):
         cleaned_data = super().clean()
