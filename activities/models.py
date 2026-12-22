@@ -60,6 +60,12 @@ class Activity(models.Model):
     max_participants = models.PositiveSmallIntegerField(
         "Maximale Teilnehmerzahl", validators=[MinValueValidator(2)]
     )
+    participants = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        related_name="joined_activities",
+        verbose_name="Teilnehmer",
+        blank=True,
+    )
     cancelled = models.BooleanField("Abgesagt", default=False)
 
     class Meta:
@@ -71,6 +77,19 @@ class Activity(models.Model):
         start = timezone.localtime(self.start)
         return f"{self.sport} – {self.location}, {start:%d.%m.%Y %H:%M}"
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self.participants.add(self.organizer)
+
     @property
-    def is_editable(self):
+    def is_open(self):
         return not self.cancelled and self.start > timezone.now()
+
+    # Both use all() so that lists can load the participants with prefetch_related
+    @property
+    def participant_count(self):
+        return len(self.participants.all())
+
+    @property
+    def free_places(self):
+        return max(self.max_participants - self.participant_count, 0)

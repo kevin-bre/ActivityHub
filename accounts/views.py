@@ -16,5 +16,12 @@ def register(request):
 
 @login_required
 def profile(request):
-    activities = request.user.organized_activities.select_related("sport", "location")
-    return render(request, "accounts/profile.html", {"activities": activities})
+    organized = request.user.organized_activities.all()
+    joined = request.user.joined_activities.exclude(organizer=request.user)
+    context = {
+        "activities": organized.select_related("sport", "location").prefetch_related("participants"),
+        "joined_activities": joined.select_related("sport", "location").prefetch_related(
+            "participants"
+        ),
+    }
+    return render(request, "accounts/profile.html", context)

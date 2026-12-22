@@ -17,13 +17,13 @@ LOCATIONS = [
     ("Reesepark", "Kriegshaber, Augsburg", 48.3765557, 10.8652898, ["Fußball", "Basketball"]),
 ]
 
-# Sport, location, organizer, days from today, hour, max participants, level, description
+# Sport, location, organizer, days from today, hour, max participants, level, description, further participants
 ACTIVITIES = [
-    ("Fußball", "Sportanlage Süd", "lena", 2, 18, 10, "all", "Lockeres Spiel, Hauptsache Spaß."),
-    ("Laufen", "Wittelsbacher Park", "demo", 3, 9, 6, "beginner", "Gemütliche Runde, etwa 5 km."),
-    ("Basketball", "Reesepark", "jonas", 5, 17, 6, "advanced", "3 gegen 3, Ball ist vorhanden."),
-    ("Volleyball", "Erhard-Wunderlich-Sporthalle", "lena", 7, 19, 12, "all", "Bitte Hallenschuhe mitbringen."),
-    ("Fußball", "Reesepark", "demo", 9, 16, 14, "beginner", ""),
+    ("Fußball", "Sportanlage Süd", "lena", 2, 18, 10, "all", "Lockeres Spiel, Hauptsache Spaß.", ["jonas"]),
+    ("Laufen", "Wittelsbacher Park", "demo", 3, 9, 6, "beginner", "Gemütliche Runde, etwa 5 km.", ["lena", "jonas"]),
+    ("Basketball", "Reesepark", "jonas", 5, 17, 6, "advanced", "3 gegen 3, Ball ist vorhanden.", []),
+    ("Volleyball", "Erhard-Wunderlich-Sporthalle", "lena", 7, 19, 12, "all", "Bitte Hallenschuhe mitbringen.", ["demo"]),
+    ("Fußball", "Reesepark", "demo", 9, 16, 14, "beginner", "", ["lena"]),
 ]
 
 
@@ -53,7 +53,9 @@ class Command(BaseCommand):
                 location.sports.set(Sport.objects.filter(name__in=sports))
 
         today = timezone.localtime().replace(minute=0, second=0, microsecond=0)
-        for sport, location, organizer, days, hour, max_participants, level, description in ACTIVITIES:
+        for (
+            sport, location, organizer, days, hour, max_participants, level, description, others
+        ) in ACTIVITIES:
             address = next(entry[1] for entry in LOCATIONS if entry[0] == location)
             key = {
                 "sport": Sport.objects.get(name=sport),
@@ -61,13 +63,14 @@ class Command(BaseCommand):
                 "organizer": User.objects.get(username=organizer),
             }
             if not Activity.objects.filter(**key, start__gt=timezone.now()).exists():
-                Activity.objects.create(
+                activity = Activity.objects.create(
                     **key,
                     start=(today + timedelta(days=days)).replace(hour=hour),
                     max_participants=max_participants,
                     level=level,
                     description=description,
                 )
+                activity.participants.add(*User.objects.filter(username__in=others))
 
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Beispieldaten sind angelegt."))

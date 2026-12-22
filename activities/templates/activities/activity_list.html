@@ -6,6 +6,7 @@
       <span>{{ activity.start|date:"D, d.m.Y, H:i" }} Uhr</span>
       <span>{{ activity.location }}</span>
       <span>{{ activity.get_level_display }}</span>
+      <span>{{ activity.participant_count }} von {{ activity.max_participants }} Personen dabei</span>
     </li>
   {% empty %}
     <li>{% if is_filtered %}Keine passenden Aktivitäten.{% else %}Noch keine Aktivitäten.{% endif %}</li>

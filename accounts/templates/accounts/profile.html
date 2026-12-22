@@ -5,6 +5,8 @@
 {% block content %}
   <h1>{{ user.username }}</h1>
   <p>Dabei seit {{ user.date_joined|date:"d.m.Y" }}</p>
-  <h2>Meine Aktivitäten</h2>
+  <h2>Ich veranstalte</h2>
   {% include "activities/activity_list.html" %}
+  <h2>Ich nehme teil</h2>
+  {% include "activities/activity_list.html" with activities=joined_activities %}
 {% endblock %}

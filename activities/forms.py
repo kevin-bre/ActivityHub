@@ -40,6 +40,14 @@ class ActivityForm(forms.ModelForm):
             raise forms.ValidationError("Der Beginn muss in der Zukunft liegen.")
         return start
 
+    def clean_max_participants(self):
+        max_participants = self.cleaned_data["max_participants"]
+        if self.instance.pk and max_participants < self.instance.participant_count:
+            raise forms.ValidationError(
+                f"Es sind schon {self.instance.participant_count} Personen dabei."
+            )
+        return max_participants
+
     def clean(self):
         cleaned_data = super().clean()
         sport = cleaned_data.get("sport")

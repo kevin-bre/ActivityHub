@@ -10,3 +10,5 @@ admin.site.register(Location)
 class ActivityAdmin(admin.ModelAdmin):
     list_display = ["sport", "location", "start", "organizer", "max_participants", "cancelled"]
     list_filter = ["sport", "level"]
+    # Participants join on the website, where the rules are checked
+    exclude = ["participants"]

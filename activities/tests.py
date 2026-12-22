@@ -3,8 +3,10 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
+from django.db import connection
 from django.db.models import ProtectedError
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -288,3 +290,131 @@ class ManageActivityTests(TestCase):
             self.assertContains(
                 self.client.get(url), f'<a class="button secondary" href="{target}">Abbrechen</a>', html=True
             )
+
+
+class ParticipationTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.organizer = users.create_user("anna")
+        self.user = users.create_user("ben")
+        self.other = users.create_user("carl")
+        sport = Sport.objects.create(name="Fußball")
+        location = Location.objects.create(
+            name="Platz", address="Weg 1", latitude=48.3, longitude=10.9
+        )
+        location.sports.add(sport)
+        self.activity = Activity.objects.create(
+            sport=sport,
+            location=location,
+            organizer=self.organizer,
+            start=timezone.now() + timedelta(days=1),
+            max_participants=3,
+        )
+        self.detail_url = self.url("activity_detail")
+        self.client.force_login(self.user)
+
+    def url(self, name):
+        return reverse(name, args=[self.activity.pk])
+
+    def assertParticipants(self, *users):
+        self.assertCountEqual(self.activity.participants.all(), users)
+
+    def test_organizer_takes_part_automatically(self):
+        self.assertParticipants(self.organizer)
+
+    def test_join_and_leave(self):
+        self.assertRedirects(self.client.post(self.url("activity_join")), self.detail_url)
+        self.assertParticipants(self.organizer, self.user)
+        self.assertRedirects(self.client.post(self.url("activity_leave")), self.detail_url)
+        self.assertParticipants(self.organizer)
+
+    def test_joining_twice_counts_once(self):
+        self.client.post(self.url("activity_join"))
+        self.client.post(self.url("activity_join"))
+        self.assertParticipants(self.organizer, self.user)
+
+    def test_full_activity_cannot_be_joined(self):
+        self.activity.max_participants = 2
+        self.activity.save()
+        self.activity.participants.add(self.other)
+        self.assertNotContains(self.client.get(self.detail_url), self.url("activity_join"))
+        self.client.post(self.url("activity_join"))
+        self.assertParticipants(self.organizer, self.other)
+
+    def test_place_becomes_free_after_leaving(self):
+        self.activity.participants.add(self.user, self.other)
+        self.assertEqual(self.activity.free_places, 0)
+        self.client.post(self.url("activity_leave"))
+        self.assertEqual(self.activity.free_places, 1)
+
+    def test_cancelled_or_past_activity_cannot_be_joined_or_left(self):
+        for changes in ({"cancelled": True}, {"start": timezone.now() - timedelta(hours=1)}):
+            Activity.objects.filter(pk=self.activity.pk).update(cancelled=False)
+            Activity.objects.filter(pk=self.activity.pk).update(**changes)
+            with self.subTest(**changes):
+                self.client.post(self.url("activity_join"))
+                self.assertParticipants(self.organizer)
+                self.activity.participants.add(self.user)
+                self.client.post(self.url("activity_leave"))
+                self.assertParticipants(self.organizer, self.user)
+                self.activity.participants.remove(self.user)
+
+    def test_organizer_cannot_leave(self):
+        self.client.force_login(self.organizer)
+        self.assertNotContains(self.client.get(self.detail_url), self.url("activity_leave"))
+        self.client.post(self.url("activity_leave"))
+        self.assertParticipants(self.organizer)
+
+    def test_links_alone_change_nothing(self):
+        for name in ("activity_join", "activity_leave"):
+            self.assertEqual(self.client.get(self.url(name)).status_code, 405)
+
+    def test_joining_requires_login(self):
+        self.client.logout()
+        self.client.post(self.url("activity_join"))
+        self.assertParticipants(self.organizer)
+
+    def test_names_are_only_visible_after_login(self):
+        self.activity.participants.add(self.other)
+        self.assertContains(self.client.get(self.detail_url), "carl")
+        self.client.logout()
+        response = self.client.get(self.detail_url)
+        self.assertNotContains(response, "carl")
+        self.assertContains(response, "2 von 3")
+
+    def test_limit_cannot_drop_below_number_of_participants(self):
+        self.activity.participants.add(self.user, self.other)
+        self.client.force_login(self.organizer)
+        data = {
+            "sport": self.activity.sport.pk,
+            "location": self.activity.location.pk,
+            "start": f"{timezone.localtime(self.activity.start):%Y-%m-%dT%H:%M}",
+            "level": "all",
+        }
+        response = self.client.post(self.url("activity_edit"), data | {"max_participants": 2})
+        self.assertIn("max_participants", response.context["form"].errors)
+        response = self.client.post(self.url("activity_edit"), data | {"max_participants": 4})
+        self.assertRedirects(response, self.detail_url)
+        self.assertParticipants(self.organizer, self.user, self.other)
+
+    def test_profile_separates_organized_and_joined_activities(self):
+        self.activity.participants.add(self.user)
+        context = self.client.get(reverse("profile")).context
+        self.assertEqual(list(context["activities"]), [])
+        self.assertEqual(list(context["joined_activities"]), [self.activity])
+        self.client.force_login(self.organizer)
+        context = self.client.get(reverse("profile")).context
+        self.assertEqual(list(context["activities"]), [self.activity])
+        self.assertEqual(list(context["joined_activities"]), [])
+
+    def test_home_does_not_query_every_activity(self):
+        self.client.logout()
+        with CaptureQueriesContext(connection) as one:
+            self.client.get(reverse("home"))
+        for _ in range(3):
+            self.activity.pk = None
+            self.activity._state.adding = True
+            self.activity.save()
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(reverse("home"))
+        self.assertEqual(len(one), len(many))

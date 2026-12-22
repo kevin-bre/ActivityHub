@@ -16,14 +16,36 @@
       <dt>Niveau</dt>
       <dd>{{ activity.get_level_display }}</dd>
       <dt>Teilnehmer</dt>
-      <dd>höchstens {{ activity.max_participants }}</dd>
+      <dd>
+        {{ activity.participant_count }} von {{ activity.max_participants }}
+        {% if activity.is_open %}({% if activity.free_places %}noch {{ activity.free_places }} frei{% else %}ausgebucht{% endif %}){% endif %}
+        {% if user.is_authenticated %}
+          <ul>
+            {% for participant in activity.participants.all %}<li>{{ participant }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </dd>
     </dl>
     {% if activity.description %}{{ activity.description|linebreaks }}{% endif %}
   </div>
-  {% if activity.organizer == user and activity.is_editable %}
-    <p>
-      <a class="button" href="{% url 'activity_edit' activity.pk %}">Bearbeiten</a>
-      <a class="button danger" href="{% url 'activity_cancel' activity.pk %}">Absagen</a>
-    </p>
+  {% if activity.is_open %}
+    {% if activity.organizer == user %}
+      <p>
+        <a class="button" href="{% url 'activity_edit' activity.pk %}">Bearbeiten</a>
+        <a class="button danger" href="{% url 'activity_cancel' activity.pk %}">Absagen</a>
+      </p>
+    {% elif not user.is_authenticated %}
+      <p><a class="button" href="{% url 'login' %}?next={{ request.path }}">Anmelden, um mitzumachen</a></p>
+    {% elif user in activity.participants.all %}
+      <form method="post" action="{% url 'activity_leave' activity.pk %}">
+        {% csrf_token %}
+        <p>Du bist dabei. <button class="secondary">Verlassen</button></p>
+      </form>
+    {% elif activity.free_places %}
+      <form method="post" action="{% url 'activity_join' activity.pk %}">
+        {% csrf_token %}
+        <p><button>Beitreten</button></p>
+      </form>
+    {% endif %}
   {% endif %}
 {% endblock %}
