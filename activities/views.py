@@ -12,18 +12,18 @@ from .models import Activity, Location
 
 def filter_activities(request):
     """Return the filtered upcoming activities and the template context for the filter form."""
-    now = timezone.now()
-    upcoming = Activity.objects.filter(
-        Q(start__gte=now) | Q(end__gt=now), cancelled=False
-    ).select_related("sport", "location").prefetch_related("participants")
+    upcoming = Activity.objects.upcoming().for_list()
     suggestions = {activity.sport.name for activity in upcoming}
     suggestions |= {activity.location.name for activity in upcoming}
 
     activities = upcoming
     filter_form = ActivityFilterForm(request.GET)
+    if not request.user.is_authenticated:
+        del filter_form.fields["followed"]
     filter_form.is_valid()
     sport = filter_form.cleaned_data.get("sport")
     words = filter_form.cleaned_data.get("q", "").split()
+    followed = filter_form.cleaned_data.get("followed", False)
     if sport:
         activities = activities.filter(sport=sport)
     for word in words:
@@ -33,12 +33,15 @@ def filter_activities(request):
             | Q(location__address__icontains=word)
             | Q(description__icontains=word)
         )
+    if followed:
+        activities = activities.filter(organizer__followers__user=request.user)
     return activities, {
         "filter_form": filter_form,
         "suggestions": sorted(suggestions),
         "sport": sport,
         "words": words,
-        "is_filtered": bool(sport or words),
+        "followed": followed,
+        "is_filtered": bool(sport or words or followed),
     }
 
 
@@ -56,6 +59,9 @@ def activity_map(request):
         matching = matching.filter(
             Q(name__icontains=word) | Q(address__icontains=word) | Q(sports__name__icontains=word)
         )
+    if context["followed"]:
+        # Nobody follows a location, so here only its activities count
+        matching = matching.none()
     matching_ids = set(matching.values_list("pk", flat=True))
 
     # A location is shown if it matches itself or if one of its activities does

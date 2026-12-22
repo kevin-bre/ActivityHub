@@ -21,6 +21,7 @@ class ActivityFilterForm(forms.Form):
     sport = forms.ModelChoiceField(
         Sport.objects.all(), required=False, label="Sportart", empty_label="Alle Sportarten"
     )
+    followed = forms.BooleanField(required=False, label="Nur Leute, denen ich folge")
 
 
 class SportLocationForm(forms.ModelForm):

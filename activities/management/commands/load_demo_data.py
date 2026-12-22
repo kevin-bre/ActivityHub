@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.models import Profile
 from activities.models import Activity, Location, Sport
 
 SPORTS = ["Fußball", "Basketball", "Volleyball", "Laufen"]
@@ -39,6 +40,9 @@ class Command(BaseCommand):
         for username in ("lena", "jonas"):
             if not User.objects.filter(username=username).exists():
                 User.objects.create_user(username)
+        demo = User.objects.get(username="demo")
+        if not Profile.objects.filter(user=demo).exists():
+            Profile.objects.create(user=demo).following.add(User.objects.get(username="lena"))
 
         for name in SPORTS:
             Sport.objects.get_or_create(name=name)

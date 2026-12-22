@@ -32,6 +32,17 @@ class Location(models.Model):
         return self.name
 
 
+class ActivityQuerySet(models.QuerySet):
+    def upcoming(self):
+        """Planned and currently running activities."""
+        now = timezone.now()
+        return self.filter(models.Q(start__gte=now) | models.Q(end__gt=now), cancelled=False)
+
+    def for_list(self):
+        """Load everything a list shows, so that it does not need a query per activity."""
+        return self.select_related("sport", "location").prefetch_related("participants")
+
+
 class Activity(models.Model):
     class Level(models.TextChoices):
         ALL = "all", "Alle Niveaus"
@@ -69,6 +80,8 @@ class Activity(models.Model):
         blank=True,
     )
     cancelled = models.BooleanField("Abgesagt", default=False)
+
+    objects = ActivityQuerySet.as_manager()
 
     class Meta:
         ordering = ["start"]

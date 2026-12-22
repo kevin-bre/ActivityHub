@@ -6,5 +6,8 @@
   </datalist>
   {{ filter_form.sport.label_tag }}
   {{ filter_form.sport }}
+  {% if user.is_authenticated %}
+    <label>{{ filter_form.followed }} {{ filter_form.followed.label }}</label>
+  {% endif %}
   <noscript><button>Filtern</button></noscript>
 </form>

@@ -10,4 +10,12 @@
   {% include "activities/activity_list.html" %}
   <h2>Ich nehme teil</h2>
   {% include "activities/activity_list.html" with activities=joined_activities %}
+  <h2>Ich folge</h2>
+  <ul>
+    {% for person in following %}
+      <li><a href="{% url 'user_page' person.username %}">{{ person }}</a></li>
+    {% empty %}
+      <li>Du folgst noch niemandem. Klick bei einer Aktivität auf einen Namen, um das zu ändern.</li>
+    {% endfor %}
+  </ul>
 {% endblock %}

@@ -13,7 +13,7 @@
       <dt>Wo</dt>
       <dd>{{ activity.location }}<br>{{ activity.location.address }}</dd>
       <dt>Veranstaltet von</dt>
-      <dd>{{ activity.organizer }}</dd>
+      <dd><a href="{% url 'user_page' activity.organizer.username %}">{{ activity.organizer }}</a></dd>
       <dt>Niveau</dt>
       <dd>{{ activity.get_level_display }}</dd>
       <dt>Teilnehmer</dt>
@@ -22,7 +22,7 @@
         {% if activity.is_open %}({% if activity.free_places %}noch {{ activity.free_places }} frei{% else %}ausgebucht{% endif %}){% endif %}
         {% if user.is_authenticated %}
           <ul>
-            {% for participant in activity.participants.all %}<li>{{ participant }}</li>{% endfor %}
+            {% for participant in activity.participants.all %}<li><a href="{% url 'user_page' participant.username %}">{{ participant }}</a></li>{% endfor %}
           </ul>
         {% endif %}
       </dd>

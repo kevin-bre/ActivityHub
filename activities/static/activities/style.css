@@ -77,7 +77,7 @@ input, select, textarea {
 .activities span { display: block; }
 
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.filter input { flex: 1; min-width: 15rem; }
+.filter input[type=search] { flex: 1; min-width: 15rem; }
 
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0; }
 dt { font-weight: 600; }
