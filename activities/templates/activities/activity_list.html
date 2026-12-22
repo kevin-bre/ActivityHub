@@ -7,6 +7,6 @@
       <span>{{ activity.location }}</span>
     </li>
   {% empty %}
-    <li>Noch keine Aktivitäten.</li>
+    <li>{% if is_filtered %}Keine passenden Aktivitäten.{% else %}Noch keine Aktivitäten.{% endif %}</li>
   {% endfor %}
 </ul>

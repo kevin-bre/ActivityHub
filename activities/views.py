@@ -1,22 +1,41 @@
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .forms import ActivityForm, SportFilterForm
+from .forms import ActivityFilterForm, ActivityForm
 from .models import Activity
 
 
 def home(request):
-    activities = Activity.objects.filter(
+    upcoming = Activity.objects.filter(
         start__gte=timezone.now(), cancelled=False
     ).select_related("sport", "location")
-    filter_form = SportFilterForm(request.GET)
-    if filter_form.is_valid() and filter_form.cleaned_data["sport"]:
-        activities = activities.filter(sport=filter_form.cleaned_data["sport"])
-    return render(
-        request, "activities/home.html", {"activities": activities, "filter_form": filter_form}
-    )
+    suggestions = {activity.sport.name for activity in upcoming}
+    suggestions |= {activity.location.name for activity in upcoming}
+
+    activities = upcoming
+    filter_form = ActivityFilterForm(request.GET)
+    filter_form.is_valid()
+    sport = filter_form.cleaned_data.get("sport")
+    words = filter_form.cleaned_data.get("q", "").split()
+    if sport:
+        activities = activities.filter(sport=sport)
+    for word in words:
+        activities = activities.filter(
+            Q(sport__name__icontains=word)
+            | Q(location__name__icontains=word)
+            | Q(location__address__icontains=word)
+            | Q(description__icontains=word)
+        )
+    context = {
+        "activities": activities,
+        "filter_form": filter_form,
+        "suggestions": sorted(suggestions),
+        "is_filtered": bool(sport or words),
+    }
+    return render(request, "activities/home.html", context)
 
 
 def activity_detail(request, pk):

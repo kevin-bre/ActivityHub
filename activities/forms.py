@@ -4,14 +4,20 @@ from django.utils import timezone
 from .models import Activity, Sport
 
 
-class SportFilterForm(forms.Form):
-    sport = forms.ModelChoiceField(
-        Sport.objects.all(),
+class ActivityFilterForm(forms.Form):
+    q = forms.CharField(
         required=False,
-        label="Sportart",
-        empty_label="Alle Sportarten",
-        # Apply the filter as soon as a sport is selected
-        widget=forms.Select(attrs={"onchange": "this.form.submit()"}),
+        label="Suche",
+        widget=forms.TextInput(
+            attrs={
+                "type": "search",
+                "list": "suggestions",
+                "placeholder": "Sportart, Ort oder Stichwort",
+            }
+        ),
+    )
+    sport = forms.ModelChoiceField(
+        Sport.objects.all(), required=False, label="Sportart", empty_label="Alle Sportarten"
     )
 
 

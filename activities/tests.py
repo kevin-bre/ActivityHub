@@ -138,6 +138,40 @@ class HomeTests(TestCase):
             response = self.client.get(reverse("home"), {"sport": value})
             self.assertEqual(len(response.context["activities"]), Activity.objects.count())
 
+    def search(self, **params):
+        return self.client.get(reverse("home"), params)
+
+    def test_search_finds_sport_location_address_and_description(self):
+        call_command("load_demo_data", verbosity=0)
+        for query, count in (
+            ("fußball", 2),
+            ("reesepark", 2),
+            ("Ilsungstraße", 1),
+            ("Hallenschuhe", 1),
+            ("fußball reesepark", 1),
+            ("  ", 5),
+        ):
+            with self.subTest(query):
+                self.assertEqual(len(self.search(q=query).context["activities"]), count)
+
+    def test_search_and_sport_can_be_combined(self):
+        call_command("load_demo_data", verbosity=0)
+        sport = Sport.objects.get(name="Basketball")
+        response = self.search(q="reesepark", sport=sport.pk)
+        self.assertEqual([activity.sport for activity in response.context["activities"]], [sport])
+
+    def test_search_without_result_shows_message(self):
+        call_command("load_demo_data", verbosity=0)
+        self.assertContains(self.search(q="Schach"), "Keine passenden Aktivitäten")
+
+    def test_suggestions_come_from_upcoming_activities(self):
+        call_command("load_demo_data", verbosity=0)
+        Activity.objects.filter(sport__name="Laufen").update(cancelled=True)
+        suggestions = self.search(q="Schach").context["suggestions"]
+        self.assertIn("Fußball", suggestions)
+        self.assertIn("Reesepark", suggestions)
+        self.assertNotIn("Laufen", suggestions)
+
 
 class DetailTests(TestCase):
     def test_home_links_to_detail_page_with_description(self):

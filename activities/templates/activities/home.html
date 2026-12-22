@@ -1,12 +1,21 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block content %}
   <h1>Nächste Aktivitäten</h1>
   <p><a class="button" href="{% url 'activity_create' %}">Aktivität anlegen</a></p>
-  <form class="filter" method="get">
+  <form class="filter" id="filter" method="get">
+    {{ filter_form.q.label_tag }}
+    {{ filter_form.q }}
+    <datalist id="suggestions">
+      {% for suggestion in suggestions %}<option value="{{ suggestion }}">{% endfor %}
+    </datalist>
     {{ filter_form.sport.label_tag }}
     {{ filter_form.sport }}
     <noscript><button>Filtern</button></noscript>
   </form>
-  {% include "activities/activity_list.html" %}
+  <div id="results" aria-live="polite">
+    {% include "activities/activity_list.html" %}
+  </div>
+  <script src="{% static 'activities/filter.js' %}"></script>
 {% endblock %}
