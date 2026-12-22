@@ -36,6 +36,7 @@ button, .button {
   text-decoration: none;
   cursor: pointer;
 }
+.secondary { background: #55615a; }
 .danger { background: #b3261e; }
 button.link { padding: 0; background: none; }
 
@@ -66,9 +67,25 @@ input, select, textarea {
 .activities span { display: block; }
 
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.filter input { flex: 1; min-width: 15rem; }
 
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0; }
 
 .cancelled { color: #b3261e; font-weight: bold; }
+
+/* Radio buttons that look like buttons, the real inputs stay usable by keyboard */
+fieldset { margin: 0; padding: 0; border: 0; }
+legend { padding: 0; font-weight: 600; }
+div:has(> div > label > .choice) { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+label:has(.choice) {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid #8a968f;
+  border-radius: 6px;
+  font-weight: normal;
+  cursor: pointer;
+}
+label:has(.choice:checked) { border-color: var(--green); background: var(--green); color: white; }
+label:has(.choice:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
+.card input.choice { position: absolute; width: 1px; opacity: 0; }

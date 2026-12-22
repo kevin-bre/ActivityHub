@@ -17,13 +17,13 @@ LOCATIONS = [
     ("Reesepark", "Kriegshaber, Augsburg", 48.3765557, 10.8652898, ["Fußball", "Basketball"]),
 ]
 
-# Sport, location, organizer, days from today, hour, max participants, description
+# Sport, location, organizer, days from today, hour, max participants, level, description
 ACTIVITIES = [
-    ("Fußball", "Sportanlage Süd", "lena", 2, 18, 10, "Lockeres Spiel, alle Niveaus willkommen."),
-    ("Laufen", "Wittelsbacher Park", "demo", 3, 9, 6, "Gemütliche Runde, etwa 5 km."),
-    ("Basketball", "Reesepark", "jonas", 5, 17, 6, "3 gegen 3, Ball ist vorhanden."),
-    ("Volleyball", "Erhard-Wunderlich-Sporthalle", "lena", 7, 19, 12, "Bitte Hallenschuhe mitbringen."),
-    ("Fußball", "Reesepark", "demo", 9, 16, 14, ""),
+    ("Fußball", "Sportanlage Süd", "lena", 2, 18, 10, "all", "Lockeres Spiel, Hauptsache Spaß."),
+    ("Laufen", "Wittelsbacher Park", "demo", 3, 9, 6, "beginner", "Gemütliche Runde, etwa 5 km."),
+    ("Basketball", "Reesepark", "jonas", 5, 17, 6, "advanced", "3 gegen 3, Ball ist vorhanden."),
+    ("Volleyball", "Erhard-Wunderlich-Sporthalle", "lena", 7, 19, 12, "all", "Bitte Hallenschuhe mitbringen."),
+    ("Fußball", "Reesepark", "demo", 9, 16, 14, "beginner", ""),
 ]
 
 
@@ -53,7 +53,7 @@ class Command(BaseCommand):
                 location.sports.set(Sport.objects.filter(name__in=sports))
 
         today = timezone.localtime().replace(minute=0, second=0, microsecond=0)
-        for sport, location, organizer, days, hour, max_participants, description in ACTIVITIES:
+        for sport, location, organizer, days, hour, max_participants, level, description in ACTIVITIES:
             address = next(entry[1] for entry in LOCATIONS if entry[0] == location)
             key = {
                 "sport": Sport.objects.get(name=sport),
@@ -65,6 +65,7 @@ class Command(BaseCommand):
                     **key,
                     start=(today + timedelta(days=days)).replace(hour=hour),
                     max_participants=max_participants,
+                    level=level,
                     description=description,
                 )
 

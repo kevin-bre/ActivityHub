@@ -24,12 +24,13 @@ class ActivityFilterForm(forms.Form):
 class ActivityForm(forms.ModelForm):
     class Meta:
         model = Activity
-        fields = ["sport", "location", "start", "max_participants", "description"]
+        fields = ["sport", "location", "start", "max_participants", "level", "description"]
         widgets = {
             # Browsers only accept this exact format for datetime-local fields
             "start": forms.DateTimeInput(
                 attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
             ),
+            "level": forms.RadioSelect(attrs={"class": "choice"}),
             "description": forms.Textarea(attrs={"rows": 4}),
         }
 

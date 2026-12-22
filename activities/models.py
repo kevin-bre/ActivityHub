@@ -33,6 +33,12 @@ class Location(models.Model):
 
 
 class Activity(models.Model):
+    class Level(models.TextChoices):
+        ALL = "all", "Alle Niveaus"
+        BEGINNER = "beginner", "Anfänger"
+        ADVANCED = "advanced", "Fortgeschrittene"
+        EXPERT = "expert", "Profis"
+
     sport = models.ForeignKey(
         Sport, on_delete=models.PROTECT, related_name="activities", verbose_name="Sportart"
     )
@@ -46,6 +52,9 @@ class Activity(models.Model):
         verbose_name="Veranstalter",
     )
     start = models.DateTimeField("Beginn")
+    level = models.CharField(
+        "Niveau", max_length=10, choices=Level.choices, default=Level.ALL
+    )
     description = models.TextField("Beschreibung", blank=True)
     # The organizer counts as a participant, so at least two are needed
     max_participants = models.PositiveSmallIntegerField(

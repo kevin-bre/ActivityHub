@@ -13,6 +13,8 @@
       <dd>{{ activity.location }}<br>{{ activity.location.address }}</dd>
       <dt>Veranstaltet von</dt>
       <dd>{{ activity.organizer }}</dd>
+      <dt>Niveau</dt>
+      <dd>{{ activity.get_level_display }}</dd>
       <dt>Teilnehmer</dt>
       <dd>höchstens {{ activity.max_participants }}</dd>
     </dl>

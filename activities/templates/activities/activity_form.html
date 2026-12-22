@@ -8,5 +8,6 @@
     {% csrf_token %}
     {{ form.as_div }}
     <button>Speichern</button>
+    <a class="button secondary" href="{% if form.instance.pk %}{% url 'activity_detail' form.instance.pk %}{% else %}{% url 'home' %}{% endif %}">Abbrechen</a>
   </form>
 {% endblock %}

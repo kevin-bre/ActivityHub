@@ -9,4 +9,4 @@ admin.site.register(Location)
 @admin.register(Activity)
 class ActivityAdmin(admin.ModelAdmin):
     list_display = ["sport", "location", "start", "organizer", "max_participants", "cancelled"]
-    list_filter = ["sport"]
+    list_filter = ["sport", "level"]

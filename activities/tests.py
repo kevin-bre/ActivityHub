@@ -195,6 +195,7 @@ class ManageActivityTests(TestCase):
             "location": self.activity.location.pk,
             "start": f"{timezone.localtime() + timedelta(days=4):%Y-%m-%dT%H:%M}",
             "max_participants": 8,
+            "level": "beginner",
             "description": "Neu",
         }
 
@@ -267,3 +268,23 @@ class ManageActivityTests(TestCase):
         self.client.logout()
         for url in (reverse("activity_create"), self.url("activity_edit"), self.url("activity_cancel")):
             self.assertRedirects(self.client.post(url, self.data), f"{reverse('login')}?next={url}")
+
+    def test_level_is_saved_and_shown(self):
+        self.client.post(self.url("activity_edit"), self.data)
+        for url in (self.url("activity_detail"), reverse("home")):
+            self.assertContains(self.client.get(url), "Anfänger")
+
+    def test_level_is_preselected_and_must_be_valid(self):
+        form = self.client.get(reverse("activity_create")).context["form"]
+        self.assertEqual(form["level"].value(), "all")
+        response = self.client.post(reverse("activity_create"), self.data | {"level": "weltklasse"})
+        self.assertIn("level", response.context["form"].errors)
+
+    def test_form_can_be_left_without_saving(self):
+        for url, target in (
+            (reverse("activity_create"), reverse("home")),
+            (self.url("activity_edit"), self.url("activity_detail")),
+        ):
+            self.assertContains(
+                self.client.get(url), f'<a class="button secondary" href="{target}">Abbrechen</a>', html=True
+            )
