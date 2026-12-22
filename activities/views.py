@@ -6,14 +6,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import ActivityFilterForm, ActivityForm
+from .forms import ActivityFilterForm, ActivityForm, SpontaneousActivityForm
 from .models import Activity, Location
 
 
 def filter_activities(request):
     """Return the filtered upcoming activities and the template context for the filter form."""
+    now = timezone.now()
     upcoming = Activity.objects.filter(
-        start__gte=timezone.now(), cancelled=False
+        Q(start__gte=now) | Q(end__gt=now), cancelled=False
     ).select_related("sport", "location").prefetch_related("participants")
     suggestions = {activity.sport.name for activity in upcoming}
     suggestions |= {activity.location.name for activity in upcoming}
@@ -84,9 +85,18 @@ def activity_create(request):
     )
 
 
+@login_required
+def activity_spontaneous(request):
+    form = SpontaneousActivityForm(request.POST or None)
+    if form.is_valid():
+        form.instance.organizer = request.user
+        return redirect("activity_detail", pk=form.save().pk)
+    return render(request, "activities/activity_form.html", {"form": form, "title": "Jetzt spontan"})
+
+
 def get_own_editable_activity(request, pk):
     activity = get_object_or_404(Activity, pk=pk, organizer=request.user)
-    if not activity.is_open:
+    if not activity.is_open or activity.is_running:
         raise Http404
     return activity
 
@@ -111,6 +121,17 @@ def activity_cancel(request, pk):
         activity.save()
         return redirect("activity_detail", pk=pk)
     return render(request, "activities/activity_cancel.html", {"activity": activity})
+
+
+@login_required
+@require_POST
+def activity_end(request, pk):
+    activity = get_object_or_404(Activity, pk=pk, organizer=request.user)
+    if not activity.is_running:
+        raise Http404
+    activity.end = timezone.now()
+    activity.save()
+    return redirect("activity_detail", pk=pk)
 
 
 @login_required

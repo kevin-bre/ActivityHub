@@ -52,6 +52,8 @@ class Activity(models.Model):
         verbose_name="Veranstalter",
     )
     start = models.DateTimeField("Beginn")
+    # Only spontaneous activities have an end, they stay open until then
+    end = models.DateTimeField("Ende", null=True, blank=True)
     level = models.CharField(
         "Niveau", max_length=10, choices=Level.choices, default=Level.ALL
     )
@@ -83,7 +85,11 @@ class Activity(models.Model):
 
     @property
     def is_open(self):
-        return not self.cancelled and self.start > timezone.now()
+        return not self.cancelled and (self.end or self.start) > timezone.now()
+
+    @property
+    def is_running(self):
+        return self.is_open and self.start <= timezone.now()
 
     # Both use all() so that lists can load the participants with prefetch_related
     @property

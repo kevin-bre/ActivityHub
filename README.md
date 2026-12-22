@@ -19,7 +19,7 @@ python manage.py runserver
 
 Unter Windows heißt der erste Befehl `py -m venv .venv`, und die Umgebung wird mit `.venv\Scripts\activate` aktiviert. Der Rest ist gleich.
 
-Danach läuft die Anwendung unter http://127.0.0.1:8001/.
+Danach läuft die Anwendung unter http://127.0.0.1:8001/. Die Kartenbilder kommen von OpenStreetMap, dafür braucht man eine Internetverbindung.
 
 `load_demo_data` legt Sportarten, Orte in Augsburg und einige Aktivitäten an, dazu einen Demo-Zugang mit Benutzername `demo` und Passwort `demo`. Damit kommt man auch in die Verwaltung unter http://127.0.0.1:8001/admin/. Der Zugang ist nur für den lokalen Betrieb gedacht.
 

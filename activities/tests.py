@@ -468,3 +468,97 @@ class MapTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("activity_create"), {"location": "abc"}).status_code, 200
         )
+
+
+class SpontaneousActivityTests(TestCase):
+    def setUp(self):
+        call_command("load_demo_data", verbosity=0)
+        self.user = get_user_model().objects.get(username="lena")
+        self.client.force_login(self.user)
+        self.location = Location.objects.get(name="Reesepark")
+        self.data = {
+            "sport": Sport.objects.get(name="Fußball").pk,
+            "location": self.location.pk,
+            "max_participants": 4,
+            "level": "all",
+            "hours": 2,
+        }
+
+    def create(self):
+        self.client.post(reverse("activity_spontaneous"), self.data)
+        return Activity.objects.latest("pk")
+
+    def url(self, name, activity):
+        return reverse(name, args=[activity.pk])
+
+    def test_starts_now_and_ends_after_chosen_hours(self):
+        activity = self.create()
+        self.assertLess(timezone.now() - activity.start, timedelta(minutes=1))
+        self.assertEqual(activity.end - activity.start, timedelta(hours=2))
+        self.assertTrue(activity.is_running)
+        self.assertEqual(list(activity.participants.all()), [self.user])
+
+    def test_rejects_invalid_input(self):
+        count = Activity.objects.count()
+        running = Sport.objects.get(name="Laufen").pk
+        for field, value, error_field in (("hours", 12, "hours"), ("sport", running, "location")):
+            with self.subTest(field):
+                response = self.client.post(
+                    reverse("activity_spontaneous"), self.data | {field: value}
+                )
+                self.assertIn(error_field, response.context["form"].errors)
+        self.assertEqual(Activity.objects.count(), count)
+
+    def test_running_activity_is_first_on_home_and_visible_on_map(self):
+        activity = self.create()
+        response = self.client.get(reverse("home"))
+        self.assertEqual(response.context["activities"][0], activity)
+        self.assertContains(response, "Läuft gerade")
+        self.assertContains(self.client.get(reverse("map")), self.url("activity_detail", activity))
+
+    def test_others_can_join_while_it_is_running(self):
+        activity = self.create()
+        self.client.force_login(get_user_model().objects.get(username="jonas"))
+        self.client.post(self.url("activity_join", activity))
+        self.assertEqual(activity.participants.count(), 2)
+
+    def test_disappears_after_the_end(self):
+        activity = self.create()
+        Activity.objects.filter(pk=activity.pk).update(
+            start=timezone.now() - timedelta(hours=2), end=timezone.now() - timedelta(minutes=1)
+        )
+        self.assertNotIn(activity, self.client.get(reverse("home")).context["activities"])
+        self.client.force_login(get_user_model().objects.get(username="jonas"))
+        self.client.post(self.url("activity_join", activity))
+        self.assertEqual(activity.participants.count(), 1)
+
+    def test_organizer_can_end_it_early(self):
+        activity = self.create()
+        self.assertContains(
+            self.client.get(self.url("activity_detail", activity)), self.url("activity_end", activity)
+        )
+        self.client.post(self.url("activity_end", activity))
+        activity.refresh_from_db()
+        self.assertFalse(activity.is_open)
+        self.assertFalse(activity.cancelled)
+
+    def test_only_organizer_can_end_it(self):
+        activity = self.create()
+        self.client.force_login(get_user_model().objects.get(username="jonas"))
+        self.assertEqual(self.client.post(self.url("activity_end", activity)).status_code, 404)
+        activity.refresh_from_db()
+        self.assertTrue(activity.is_running)
+
+    def test_running_activity_cannot_be_edited_or_cancelled(self):
+        activity = self.create()
+        for name in ("activity_edit", "activity_cancel"):
+            self.assertEqual(self.client.get(self.url(name, activity)).status_code, 404)
+
+    def test_planned_activity_cannot_be_ended(self):
+        activity = Activity.objects.filter(organizer=self.user).first()
+        self.assertEqual(self.client.post(self.url("activity_end", activity)).status_code, 404)
+
+    def test_requires_login(self):
+        self.client.logout()
+        url = reverse("activity_spontaneous")
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")

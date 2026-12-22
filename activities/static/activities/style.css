@@ -91,3 +91,6 @@ label:has(.choice:focus-visible) { outline: 2px solid var(--green); outline-offs
 .card input.choice { position: absolute; width: 1px; opacity: 0; }
 
 #map { height: 28rem; margin: 1rem 0; border: 1px solid var(--border); border-radius: 8px; }
+
+.running { color: var(--green); font-weight: bold; }
+.activities .running { display: block; }

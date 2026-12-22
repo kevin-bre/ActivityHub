@@ -20,7 +20,7 @@
         {{ location.sports.all|join:", " }}
         <ul>
           {% for activity in location.upcoming %}
-            <li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}, {{ activity.start|date:"D, d.m., H:i" }} Uhr</a></li>
+            <li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}, {% if activity.is_running %}läuft gerade bis {{ activity.end|date:"H:i" }}{% else %}{{ activity.start|date:"D, d.m., H:i" }}{% endif %} Uhr</a></li>
           {% empty %}
             <li>Gerade nichts geplant</li>
           {% endfor %}

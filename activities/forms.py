@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django import forms
 from django.utils import timezone
 
@@ -21,7 +23,20 @@ class ActivityFilterForm(forms.Form):
     )
 
 
-class ActivityForm(forms.ModelForm):
+class SportLocationForm(forms.ModelForm):
+    """Checks that the chosen sport is available at the chosen location."""
+
+    def clean(self):
+        cleaned_data = super().clean()
+        sport = cleaned_data.get("sport")
+        location = cleaned_data.get("location")
+        if sport and location and sport not in location.sports.all():
+            available = ", ".join(str(sport) for sport in location.sports.all())
+            self.add_error("location", f"An diesem Ort gibt es nur: {available}.")
+        return cleaned_data
+
+
+class ActivityForm(SportLocationForm):
     class Meta:
         model = Activity
         fields = ["sport", "location", "start", "max_participants", "level", "description"]
@@ -48,11 +63,22 @@ class ActivityForm(forms.ModelForm):
             )
         return max_participants
 
-    def clean(self):
-        cleaned_data = super().clean()
-        sport = cleaned_data.get("sport")
-        location = cleaned_data.get("location")
-        if sport and location and sport not in location.sports.all():
-            available = ", ".join(str(sport) for sport in location.sports.all())
-            self.add_error("location", f"An diesem Ort gibt es nur: {available}.")
-        return cleaned_data
+
+class SpontaneousActivityForm(SportLocationForm):
+    hours = forms.TypedChoiceField(
+        label="Wie lange bist du noch da?",
+        choices=[(1, "1 Stunde"), (2, "2 Stunden"), (3, "3 Stunden")],
+        coerce=int,
+        initial=1,
+        widget=forms.RadioSelect(attrs={"class": "choice"}),
+    )
+
+    class Meta:
+        model = Activity
+        fields = ["sport", "location", "max_participants", "level"]
+        widgets = {"level": forms.RadioSelect(attrs={"class": "choice"})}
+
+    def save(self, commit=True):
+        self.instance.start = timezone.now()
+        self.instance.end = self.instance.start + timedelta(hours=self.cleaned_data["hours"])
+        return super().save(commit)

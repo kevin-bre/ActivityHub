@@ -3,7 +3,11 @@
     <li>
       <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a>
       {% if activity.cancelled %}<strong class="cancelled">Abgesagt</strong>{% endif %}
-      <span>{{ activity.start|date:"D, d.m.Y, H:i" }} Uhr</span>
+      {% if activity.is_running %}
+        <strong class="running">Läuft gerade, bis {{ activity.end|date:"H:i" }} Uhr</strong>
+      {% else %}
+        <span>{{ activity.start|date:"D, d.m.Y, H:i" }} Uhr</span>
+      {% endif %}
       <span>{{ activity.location }}</span>
       <span>{{ activity.get_level_display }}</span>
       <span>{{ activity.participant_count }} von {{ activity.max_participants }} Personen dabei</span>

@@ -3,7 +3,10 @@
 
 {% block content %}
   <h1>Nächste Aktivitäten</h1>
-  <p><a class="button" href="{% url 'activity_create' %}">Aktivität anlegen</a></p>
+  <p>
+    <a class="button" href="{% url 'activity_create' %}">Aktivität anlegen</a>
+    <a class="button" href="{% url 'activity_spontaneous' %}">Jetzt spontan</a>
+  </p>
   {% include "activities/filter_form.html" %}
   <div id="results" aria-live="polite">
     {% include "activities/activity_list.html" %}
