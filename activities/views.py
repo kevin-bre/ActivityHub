@@ -3,11 +3,12 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import ActivityFilterForm, ActivityForm, SpontaneousActivityForm
-from .models import Activity, Location
+from .forms import ActivityFilterForm, ActivityForm, CommentForm, SpontaneousActivityForm
+from .models import Activity, Comment, Location
 
 
 def filter_activities(request):
@@ -75,9 +76,17 @@ def activity_map(request):
     return render(request, "activities/map.html", context | {"locations": locations})
 
 
+def render_detail(request, activity, comment_form):
+    context = {
+        "activity": activity,
+        "comments": activity.comments.select_related("author"),
+        "comment_form": comment_form,
+    }
+    return render(request, "activities/activity_detail.html", context)
+
+
 def activity_detail(request, pk):
-    activity = get_object_or_404(Activity, pk=pk)
-    return render(request, "activities/activity_detail.html", {"activity": activity})
+    return render_detail(request, get_object_or_404(Activity, pk=pk), CommentForm())
 
 
 @login_required
@@ -158,3 +167,30 @@ def activity_leave(request, pk):
     if activity.is_open and activity.organizer != request.user:
         activity.participants.remove(request.user)
     return redirect("activity_detail", pk=pk)
+
+
+def redirect_to_comments(activity_pk):
+    return redirect(reverse("activity_detail", args=[activity_pk]) + "#kommentare")
+
+
+@login_required
+@require_POST
+def comment_create(request, pk):
+    activity = get_object_or_404(Activity, pk=pk)
+    form = CommentForm(request.POST)
+    if not form.is_valid():
+        return render_detail(request, activity, form)
+    form.instance.activity = activity
+    form.instance.author = request.user
+    form.save()
+    return redirect_to_comments(pk)
+
+
+@login_required
+@require_POST
+def comment_delete(request, pk):
+    comment = get_object_or_404(Comment, pk=pk)
+    if request.user not in (comment.author, comment.activity.organizer):
+        raise Http404
+    comment.delete()
+    return redirect_to_comments(comment.activity_id)

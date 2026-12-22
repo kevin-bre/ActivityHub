@@ -13,4 +13,6 @@ urlpatterns = [
     path("aktivitaeten/<int:pk>/beenden/", views.activity_end, name="activity_end"),
     path("aktivitaeten/<int:pk>/beitreten/", views.activity_join, name="activity_join"),
     path("aktivitaeten/<int:pk>/verlassen/", views.activity_leave, name="activity_leave"),
+    path("aktivitaeten/<int:pk>/kommentieren/", views.comment_create, name="comment_create"),
+    path("kommentare/<int:pk>/loeschen/", views.comment_delete, name="comment_delete"),
 ]

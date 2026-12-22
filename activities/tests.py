@@ -10,7 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Activity, Location, Sport
+from .models import Activity, Comment, Location, Sport
 
 
 class ModelTests(TestCase):
@@ -562,3 +562,78 @@ class SpontaneousActivityTests(TestCase):
         self.client.logout()
         url = reverse("activity_spontaneous")
         self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
+
+class CommentTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.organizer, self.author, self.other = [
+            User.objects.create_user(name) for name in ("anna", "ben", "carl")
+        ]
+        sport = Sport.objects.create(name="Fußball")
+        location = Location.objects.create(name="Platz", address="Weg 1", latitude=48.3, longitude=10.9)
+        self.activity = Activity.objects.create(
+            sport=sport,
+            location=location,
+            organizer=self.organizer,
+            start=timezone.now() + timedelta(days=1),
+            max_participants=4,
+        )
+        self.url = reverse("activity_detail", args=[self.activity.pk])
+        self.comment_url = reverse("comment_create", args=[self.activity.pk])
+
+    def create_comment(self):
+        return Comment.objects.create(activity=self.activity, author=self.author, text="Wer bringt den Ball mit?")
+
+    def test_users_can_comment_without_joining(self):
+        self.client.force_login(self.author)
+        response = self.client.post(self.comment_url, {"text": "Wer bringt den Ball mit?"})
+        self.assertRedirects(response, self.url + "#kommentare")
+        comment = Comment.objects.get()
+        self.assertEqual((comment.activity, comment.author), (self.activity, self.author))
+        self.assertContains(self.client.get(self.url), "Wer bringt den Ball mit?")
+
+    def test_empty_or_too_long_text_is_rejected(self):
+        self.client.force_login(self.author)
+        for text in ("", "   ", "a" * 501):
+            with self.subTest(length=len(text)):
+                response = self.client.post(self.comment_url, {"text": text})
+                self.assertIn("text", response.context["comment_form"].errors)
+        self.assertFalse(Comment.objects.exists())
+
+    def test_html_in_comments_is_escaped(self):
+        self.client.force_login(self.author)
+        self.client.post(self.comment_url, {"text": "<script>alert(1)</script>"})
+        self.assertNotContains(self.client.get(self.url), "<script>alert(1)")
+
+    def test_comments_need_login(self):
+        self.create_comment()
+        self.assertNotContains(self.client.get(self.url), "Wer bringt den Ball mit?")
+        self.assertRedirects(
+            self.client.post(self.comment_url, {"text": "Hallo"}),
+            f"{reverse('login')}?next={self.comment_url}",
+        )
+        self.assertEqual(Comment.objects.count(), 1)
+
+    def test_only_author_and_organizer_can_delete(self):
+        for user, allowed in ((self.author, True), (self.organizer, True), (self.other, False)):
+            with self.subTest(user.username):
+                comment = self.create_comment()
+                delete_url = reverse("comment_delete", args=[comment.pk])
+                self.client.force_login(user)
+                self.assertEqual(delete_url in self.client.get(self.url).content.decode(), allowed)
+                response = self.client.post(delete_url)
+                self.assertEqual(response.status_code, 302 if allowed else 404)
+                self.assertEqual(Comment.objects.filter(pk=comment.pk).exists(), not allowed)
+
+    def test_comments_are_sorted_and_do_not_need_a_query_each(self):
+        self.client.force_login(self.other)
+        comments = []
+        query_counts = []
+        for _ in range(3):
+            comments.append(self.create_comment())
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(self.url)
+            query_counts.append(len(queries))
+        self.assertEqual(list(response.context["comments"]), comments)
+        self.assertEqual(len(set(query_counts)), 1, query_counts)

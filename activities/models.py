@@ -112,3 +112,25 @@ class Activity(models.Model):
     @property
     def free_places(self):
         return max(self.max_participants - self.participant_count, 0)
+
+
+class Comment(models.Model):
+    activity = models.ForeignKey(
+        Activity, on_delete=models.CASCADE, related_name="comments", verbose_name="Aktivität"
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="comments",
+        verbose_name="Verfasser",
+    )
+    text = models.TextField("Kommentar", max_length=500)
+    created = models.DateTimeField("Erstellt", auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "pk"]
+        verbose_name = "Kommentar"
+        verbose_name_plural = "Kommentare"
+
+    def __str__(self):
+        return f"{self.author}: {self.text[:50]}"

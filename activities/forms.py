@@ -3,7 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
-from .models import Activity, Sport
+from .models import Activity, Comment, Sport
 
 
 class ActivityFilterForm(forms.Form):
@@ -83,3 +83,10 @@ class SpontaneousActivityForm(SportLocationForm):
         self.instance.start = timezone.now()
         self.instance.end = self.instance.start + timedelta(hours=self.cleaned_data["hours"])
         return super().save(commit)
+
+
+class CommentForm(forms.ModelForm):
+    class Meta:
+        model = Comment
+        fields = ["text"]
+        widgets = {"text": forms.Textarea(attrs={"rows": 3})}

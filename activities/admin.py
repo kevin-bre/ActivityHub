@@ -1,9 +1,10 @@
 from django.contrib import admin
 
-from .models import Activity, Location, Sport
+from .models import Activity, Comment, Location, Sport
 
 admin.site.register(Sport)
 admin.site.register(Location)
+admin.site.register(Comment)
 
 
 @admin.register(Activity)

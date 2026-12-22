@@ -54,4 +54,29 @@
       </form>
     {% endif %}
   {% endif %}
+  {% if user.is_authenticated %}
+    <h2 id="kommentare">Kommentare</h2>
+    <ul class="comments">
+      {% for comment in comments %}
+        <li class="card">
+          <a href="{% url 'user_page' comment.author.username %}">{{ comment.author }}</a>
+          <span class="helptext">{{ comment.created|date:"d.m.Y, H:i" }} Uhr</span>
+          {{ comment.text|linebreaks }}
+          {% if user == comment.author or user == activity.organizer %}
+            <form method="post" action="{% url 'comment_delete' comment.pk %}">
+              {% csrf_token %}
+              <button class="link delete">Löschen</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>Noch keine Kommentare.</li>
+      {% endfor %}
+    </ul>
+    <form class="card" method="post" action="{% url 'comment_create' activity.pk %}">
+      {% csrf_token %}
+      {{ comment_form.as_div }}
+      <button>Kommentieren</button>
+    </form>
+  {% endif %}
 {% endblock %}

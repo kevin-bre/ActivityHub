@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import Profile
-from activities.models import Activity, Location, Sport
+from activities.models import Activity, Comment, Location, Sport
 
 SPORTS = ["Fußball", "Basketball", "Volleyball", "Laufen"]
 
@@ -25,6 +25,13 @@ ACTIVITIES = [
     ("Basketball", "Reesepark", "jonas", 5, 17, 6, "advanced", "3 gegen 3, Ball ist vorhanden.", []),
     ("Volleyball", "Erhard-Wunderlich-Sporthalle", "lena", 7, 19, 12, "all", "Bitte Hallenschuhe mitbringen.", ["demo"]),
     ("Fußball", "Reesepark", "demo", 9, 16, 14, "beginner", "", ["lena"]),
+]
+
+# Sport and organizer of the activity, author, text
+COMMENTS = [
+    ("Fußball", "lena", "jonas", "Ich bringe einen Ball mit."),
+    ("Fußball", "lena", "lena", "Super, dann nehme ich die Leibchen mit."),
+    ("Laufen", "demo", "lena", "Wo genau treffen wir uns?"),
 ]
 
 
@@ -75,6 +82,11 @@ class Command(BaseCommand):
                     description=description,
                 )
                 activity.participants.add(*User.objects.filter(username__in=others))
+                for comment_sport, comment_organizer, author, text in COMMENTS:
+                    if (comment_sport, comment_organizer) == (sport, organizer):
+                        Comment.objects.create(
+                            activity=activity, author=User.objects.get(username=author), text=text
+                        )
 
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Beispieldaten sind angelegt."))
