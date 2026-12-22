@@ -7,10 +7,11 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import ActivityFilterForm, ActivityForm
-from .models import Activity
+from .models import Activity, Location
 
 
-def home(request):
+def filter_activities(request):
+    """Return the filtered upcoming activities and the template context for the filter form."""
     upcoming = Activity.objects.filter(
         start__gte=timezone.now(), cancelled=False
     ).select_related("sport", "location").prefetch_related("participants")
@@ -31,13 +32,40 @@ def home(request):
             | Q(location__address__icontains=word)
             | Q(description__icontains=word)
         )
-    context = {
-        "activities": activities,
+    return activities, {
         "filter_form": filter_form,
         "suggestions": sorted(suggestions),
+        "sport": sport,
+        "words": words,
         "is_filtered": bool(sport or words),
     }
-    return render(request, "activities/home.html", context)
+
+
+def home(request):
+    activities, context = filter_activities(request)
+    return render(request, "activities/home.html", context | {"activities": activities})
+
+
+def activity_map(request):
+    activities, context = filter_activities(request)
+    matching = Location.objects.all()
+    if context["sport"]:
+        matching = matching.filter(sports=context["sport"])
+    for word in context["words"]:
+        matching = matching.filter(
+            Q(name__icontains=word) | Q(address__icontains=word) | Q(sports__name__icontains=word)
+        )
+    matching_ids = set(matching.values_list("pk", flat=True))
+
+    # A location is shown if it matches itself or if one of its activities does
+    locations = []
+    for location in Location.objects.prefetch_related("sports"):
+        location.upcoming = [
+            activity for activity in activities if activity.location_id == location.pk
+        ]
+        if location.upcoming or location.pk in matching_ids:
+            locations.append(location)
+    return render(request, "activities/map.html", context | {"locations": locations})
 
 
 def activity_detail(request, pk):
@@ -47,7 +75,7 @@ def activity_detail(request, pk):
 
 @login_required
 def activity_create(request):
-    form = ActivityForm(request.POST or None)
+    form = ActivityForm(request.POST or None, initial={"location": request.GET.get("location")})
     if form.is_valid():
         form.instance.organizer = request.user
         return redirect("activity_detail", pk=form.save().pk)

@@ -1,0 +1,10 @@
+<form class="filter" id="filter" method="get">
+  {{ filter_form.q.label_tag }}
+  {{ filter_form.q }}
+  <datalist id="suggestions">
+    {% for suggestion in suggestions %}<option value="{{ suggestion }}">{% endfor %}
+  </datalist>
+  {{ filter_form.sport.label_tag }}
+  {{ filter_form.sport }}
+  <noscript><button>Filtern</button></noscript>
+</form>

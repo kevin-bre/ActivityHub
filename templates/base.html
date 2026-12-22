@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ActivityHub{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'activities/style.css' %}">
+  {% block head %}{% endblock %}
 </head>
 <body>
   <header>
     <nav>
       <a class="brand" href="{% url 'home' %}">ActivityHub</a>
+      <a href="{% url 'map' %}">Karte</a>
       {% if user.is_authenticated %}
         <a href="{% url 'profile' %}">Profil</a>
         <form method="post" action="{% url 'logout' %}">

@@ -89,3 +89,5 @@ label:has(.choice) {
 label:has(.choice:checked) { border-color: var(--green); background: var(--green); color: white; }
 label:has(.choice:focus-visible) { outline: 2px solid var(--green); outline-offset: 2px; }
 .card input.choice { position: absolute; width: 1px; opacity: 0; }
+
+#map { height: 28rem; margin: 1rem 0; border: 1px solid var(--border); border-radius: 8px; }

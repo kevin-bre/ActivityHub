@@ -13,6 +13,7 @@ async function update() {
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     results.innerHTML = page.getElementById("results").innerHTML;
     history.replaceState(null, "", url);
+    document.dispatchEvent(new Event("results-updated"));
   } catch (error) {
     if (error.name !== "AbortError") form.submit();
   }

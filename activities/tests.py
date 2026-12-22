@@ -418,3 +418,53 @@ class ParticipationTests(TestCase):
         with CaptureQueriesContext(connection) as many:
             self.client.get(reverse("home"))
         self.assertEqual(len(one), len(many))
+
+
+class MapTests(TestCase):
+    def setUp(self):
+        call_command("load_demo_data", verbosity=0)
+        self.park = Location.objects.get(name="Reesepark")
+
+    def names(self, **params):
+        response = self.client.get(reverse("map"), params)
+        return {location.name for location in response.context["locations"]}
+
+    def test_shows_all_locations_even_without_activities(self):
+        Activity.objects.all().delete()
+        self.assertEqual(self.names(), {location.name for location in Location.objects.all()})
+
+    def test_coordinates_use_a_dot(self):
+        # The German number format would write 48,37 which JavaScript cannot read
+        self.assertContains(self.client.get(reverse("map")), 'data-lat="48.3765557"')
+
+    def test_popup_links_to_upcoming_activities_only(self):
+        first, second = self.park.activities.all()
+        Activity.objects.filter(pk=second.pk).update(cancelled=True)
+        response = self.client.get(reverse("map"))
+        self.assertContains(response, reverse("activity_detail", args=[first.pk]))
+        self.assertNotContains(response, reverse("activity_detail", args=[second.pk]))
+
+    def test_filter_by_sport_shows_locations_offering_it(self):
+        sport = Sport.objects.get(name="Basketball")
+        self.assertEqual(self.names(sport=sport.pk), {"Reesepark", "Erhard-Wunderlich-Sporthalle"})
+
+    def test_search_finds_locations_and_activities(self):
+        self.assertEqual(self.names(q="Kriegshaber"), {"Reesepark"})
+        self.assertEqual(self.names(q="Hallenschuhe"), {"Erhard-Wunderlich-Sporthalle"})
+        self.assertEqual(self.names(q="Schach"), set())
+
+    def test_location_name_is_escaped(self):
+        self.park.name = "<script>alert(1)</script>"
+        self.park.save()
+        self.assertNotContains(self.client.get(reverse("map")), self.park.name)
+
+    def test_new_activity_starts_with_location_from_map(self):
+        url = f"{reverse('activity_create')}?location={self.park.pk}"
+        self.assertContains(self.client.get(reverse("map")), url)
+        self.client.force_login(get_user_model().objects.get(username="lena"))
+        self.assertContains(
+            self.client.get(url), f'<option value="{self.park.pk}" selected>Reesepark</option>', html=True
+        )
+        self.assertEqual(
+            self.client.get(reverse("activity_create"), {"location": "abc"}).status_code, 200
+        )
