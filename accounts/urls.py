@@ -14,4 +14,6 @@ urlpatterns = [
     ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("profil/", views.profile, name="profile"),
+    path("profil/einstellungen/", views.settings, name="settings"),
+    path("profil/passwort/", views.PasswordChange.as_view(), name="password_change"),
 ]

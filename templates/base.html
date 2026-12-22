@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="{{ user.profile.theme|default:"auto" }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,7 @@
     </nav>
   </header>
   <main>
+    {% for message in messages %}<p class="message" role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>

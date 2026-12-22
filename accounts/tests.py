@@ -62,3 +62,50 @@ class AccountTests(TestCase):
         self.client.force_login(self.user)
         response = self.client.get(reverse("profile"))
         self.assertEqual(list(response.context["activities"]), [own])
+
+
+class SettingsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("anna", password=PASSWORD)
+        self.client.force_login(self.user)
+
+    def test_pages_require_login(self):
+        self.client.logout()
+        for name in ("settings", "password_change"):
+            with self.subTest(name):
+                url = reverse(name)
+                self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
+    def test_theme_follows_the_device_by_default(self):
+        self.assertContains(self.client.get(reverse("home")), 'data-theme="auto"')
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("home")), 'data-theme="auto"')
+
+    def test_theme_is_saved_for_the_account(self):
+        self.client.post(reverse("settings"), {"theme": "dark"})
+        self.assertContains(self.client.get(reverse("home")), 'data-theme="dark"')
+        self.client.logout()
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("home")), 'data-theme="dark"')
+
+    def test_unknown_theme_is_rejected(self):
+        response = self.client.post(reverse("settings"), {"theme": "pink"})
+        self.assertIn("theme", response.context["form"].errors)
+
+    def change_password(self, old_password):
+        new = "winter-am-lech-26"
+        data = {"old_password": old_password, "new_password1": new, "new_password2": new}
+        response = self.client.post(reverse("password_change"), data, follow=True)
+        self.user.refresh_from_db()
+        return response, self.user.check_password(new)
+
+    def test_password_change_keeps_user_logged_in(self):
+        response, changed = self.change_password(PASSWORD)
+        self.assertTrue(changed)
+        self.assertRedirects(response, reverse("settings"))
+        self.assertContains(response, "Dein Passwort wurde geändert.")
+
+    def test_password_change_needs_the_old_password(self):
+        response, changed = self.change_password("falsch")
+        self.assertFalse(changed)
+        self.assertIn("old_password", response.context["form"].errors)
