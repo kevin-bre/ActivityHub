@@ -13,10 +13,14 @@ function showLocations() {
   markers.clearLayers();
   for (const location of document.querySelectorAll("#results template")) {
     const { lat, lng, name } = location.dataset;
-    L.marker([lat, lng], { title: name, alt: name }).bindPopup(location.innerHTML).addTo(markers);
+    L.marker([lat, lng], { title: name, alt: name })
+      // Keeps the popup clear of the zoom buttons in the top left corner
+      .bindPopup(location.innerHTML, { autoPanPaddingTopLeft: [55, 10] })
+      .addTo(markers);
   }
   if (markers.getLayers().length) {
-    map.fitBounds(markers.getBounds(), { padding: [40, 40], maxZoom: 15 });
+    // Without animation, because clicks on a marker get lost while the map is zooming
+    map.fitBounds(markers.getBounds(), { padding: [40, 40], maxZoom: 15, animate: false });
   }
 }
 
