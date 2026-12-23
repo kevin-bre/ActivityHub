@@ -45,13 +45,22 @@ class ActivityQuerySet(models.QuerySet):
         now = timezone.now()
         return self.filter(models.Q(start__lt=now, end=None) | models.Q(end__lte=now))
 
+    def visible_to(self, user):
+        """Public activities and, for members, those of their groups."""
+        visible = models.Q(group=None)
+        if user.is_authenticated:
+            visible |= models.Q(group__chat__in=user.chats.all())
+            # Participants keep access after leaving the group
+            visible |= models.Q(pk__in=user.joined_activities.values("pk"))
+        return self.filter(visible)
+
     def upcoming(self):
         """Planned and currently running activities that were not cancelled."""
         return self.not_over().filter(cancelled=False)
 
     def for_list(self):
         """Load everything a list shows, so that it does not need a query per activity."""
-        return self.select_related("sport", "location").prefetch_related("participants")
+        return self.select_related("sport", "location", "organizer", "group").prefetch_related("participants")
 
 
 class Activity(models.Model):
@@ -91,6 +100,15 @@ class Activity(models.Model):
         blank=True,
     )
     cancelled = models.BooleanField("Abgesagt", default=False)
+    # Without a group everybody can see the activity
+    group = models.ForeignKey(
+        "chats.Group",
+        on_delete=models.CASCADE,
+        related_name="activities",
+        null=True,
+        blank=True,
+        verbose_name="Gruppe",
+    )
 
     objects = ActivityQuerySet.as_manager()
 

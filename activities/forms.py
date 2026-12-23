@@ -3,6 +3,8 @@ from datetime import timedelta
 from django import forms
 from django.utils import timezone
 
+from chats.models import Group, groups_of
+
 from .models import Activity, Comment, Location, Sport
 
 
@@ -55,6 +57,24 @@ class SportLocationForm(forms.ModelForm):
         Location.objects.prefetch_related("sports"), label="Ort", widget=forms.RadioSelect
     )
 
+    group = forms.ModelChoiceField(
+        Group.objects.none(),
+        required=False,
+        blank=True,
+        label="Für wen?",
+        empty_label="Alle",
+        widget=forms.RadioSelect,
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        groups = groups_of(user)
+        if self.instance.pk or not groups:
+            # The group stays fixed, otherwise participants could lose access
+            del self.fields["group"]
+        else:
+            self.fields["group"].queryset = groups
+
     def clean(self):
         cleaned_data = super().clean()
         sport = cleaned_data.get("sport")
@@ -68,7 +88,7 @@ class SportLocationForm(forms.ModelForm):
 class ActivityForm(SportLocationForm):
     class Meta:
         model = Activity
-        fields = ["sport", "location", "start", "max_participants", "level", "description"]
+        fields = ["sport", "location", "start", "max_participants", "level", "group", "description"]
         widgets = {
             # Browsers only accept this exact format for datetime-local fields
             "start": forms.DateTimeInput(
@@ -104,7 +124,7 @@ class SpontaneousActivityForm(SportLocationForm):
 
     class Meta:
         model = Activity
-        fields = ["sport", "location", "max_participants", "level"]
+        fields = ["sport", "location", "max_participants", "level", "group"]
         widgets = {"level": forms.RadioSelect}
 
     def save(self, commit=True):

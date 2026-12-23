@@ -16,6 +16,7 @@
       {% if activity.cancelled %}<span class="badge cancelled">Abgesagt</span>{% endif %}
       {% if activity.is_running %}<span class="badge running">Läuft gerade</span>{% endif %}
       <span class="badge">{{ activity.get_level_display }}</span>
+      {% if activity.group %}<a class="badge" href="{% url 'group_detail' activity.group.pk %}">{% icon "group" %} {{ activity.group }}</a>{% endif %}
     </div>
   </div>
   <div class="stack">

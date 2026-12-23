@@ -29,6 +29,7 @@
         {% if not friendship %}
           <form method="post" action="{% url 'friend_request' person.username %}">{% csrf_token %}<button>{% icon "plus" %} Als Freund anfragen</button></form>
         {% elif friendship.accepted %}
+          <form method="post" action="{% url 'chat_direct' person.username %}">{% csrf_token %}<button>{% icon "chat" %} Nachricht</button></form>
           <form method="post" action="{% url 'friend_remove' person.username %}">{% csrf_token %}<button class="secondary">Freundschaft beenden</button></form>
         {% elif friendship.from_user == user %}
           <span class="muted">Anfrage gesendet</span>

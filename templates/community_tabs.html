@@ -1,0 +1,5 @@
+<div class="tabs phone-only">
+  <a href="{% url 'chats' %}"{% if tab == "chats" %} aria-current="page"{% endif %}>Chats</a>
+  <a href="{% url 'groups' %}"{% if tab == "groups" %} aria-current="page"{% endif %}>Gruppen</a>
+  <a href="{% url 'friends' %}"{% if tab == "friends" %} aria-current="page"{% endif %}>Freunde{% if friend_requests %} <span class="count">{{ friend_requests }}</span>{% endif %}</a>
+</div>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Gruppen – ActivityHub{% endblock %}
+
+{% block content %}
+  {% include "community_tabs.html" with tab="groups" %}
+  <div class="page-head">
+    <h1>Gruppen</h1>
+    <a class="button" href="{% url 'group_create' %}">{% icon "plus" %} Neue Gruppe</a>
+  </div>
+  <h2>Deine Gruppen</h2>
+  {% if own_groups %}
+    <ul class="rows">{% for group in own_groups %}{% include "chats/group_row.html" %}{% endfor %}</ul>
+  {% else %}
+    <p class="empty">Du bist noch in keiner Gruppe. Tritt einer bei oder gründe selbst eine.</p>
+  {% endif %}
+  {% if other_groups %}
+    <h2>Öffentliche Gruppen</h2>
+    <ul class="rows">{% for group in other_groups %}{% include "chats/group_row.html" %}{% endfor %}</ul>
+  {% endif %}
+{% endblock %}

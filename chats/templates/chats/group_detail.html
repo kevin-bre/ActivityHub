@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}{{ group }} – ActivityHub{% endblock %}
+
+{% block content %}
+  <a class="back" href="{% url 'groups' %}">{% icon "back" %} Gruppen</a>
+  <div class="hero">
+    <span class="tile large" aria-hidden="true">{{ group.icon }}</span>
+    <div>
+      <h1>{{ group }}</h1>
+      <span class="badge">{% if group.is_public %}Öffentlich{% else %}{% icon "lock" %} Privat{% endif %}</span>
+    </div>
+  </div>
+  {% if group.description %}<p>{{ group.description }}</p>{% endif %}
+  <div class="actions">
+    {% if is_member %}
+      <a class="button" href="{% url 'chat_detail' group.chat_id %}">{% icon "chat" %} Zum Chat</a>
+      <a class="button secondary" href="{% url 'activity_create' %}?group={{ group.pk }}">{% icon "calendar" %} Etwas planen</a>
+    {% else %}
+      <form method="post" action="{% url 'group_join' group.pk %}">{% csrf_token %}<button>Beitreten</button></form>
+    {% endif %}
+    {% if is_owner %}
+      <a class="button secondary" href="{% url 'group_edit' group.pk %}">Bearbeiten</a>
+    {% elif is_member %}
+      <form method="post" action="{% url 'group_leave' group.pk %}">{% csrf_token %}<button class="secondary">Verlassen</button></form>
+    {% endif %}
+  </div>
+
+  {% if is_member %}
+    <h2>Nur für die Gruppe geplant</h2>
+    {% if activities %}
+      {% include "activities/activity_list.html" %}
+    {% else %}
+      <p class="empty">Gerade nichts geplant.</p>
+    {% endif %}
+  {% endif %}
+
+  <h2>Mitglieder ({{ members|length }})</h2>
+  <ul class="rows">
+    {% for member in members %}
+      <li>
+        {% include "accounts/person_row.html" with row_user=member %}
+        {% if member == group.owner %}
+          <span class="badge">Gegründet</span>
+        {% elif is_owner %}
+          <form method="post" action="{% url 'group_remove' group.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="username" value="{{ member.username }}">
+            <button class="round secondary" aria-label="{{ member }} entfernen">{% icon "close" %}</button>
+          </form>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+  {% if addable %}
+    <h2>Freunde aufnehmen</h2>
+    <ul class="rows">
+      {% for friend in addable %}
+        <li>
+          {% include "accounts/person_row.html" with row_user=friend %}
+          <form method="post" action="{% url 'group_add' group.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="username" value="{{ friend.username }}">
+            <button class="round" aria-label="{{ friend }} aufnehmen">{% icon "plus" %}</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

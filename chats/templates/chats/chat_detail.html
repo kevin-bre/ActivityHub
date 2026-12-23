@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load static ui %}
+
+{% block title %}{% if chat.group %}{{ chat.group }}{% else %}{{ partner|default:"Chat" }}{% endif %} – ActivityHub{% endblock %}
+{% block body_class %}chat-page{% endblock %}
+
+{% block content %}
+  <div class="chat-head">
+    <a class="back" href="{% url 'chats' %}" aria-label="Zurück zu den Chats">{% icon "back" %}</a>
+    {% if chat.group %}
+      <span class="tile round-tile" aria-hidden="true">{{ chat.group.icon }}</span>
+      <h1 class="ellipsis"><a href="{% url 'group_detail' chat.group.pk %}">{{ chat.group }}</a></h1>
+    {% elif partner %}
+      {% avatar partner %}
+      <h1 class="ellipsis"><a href="{% url 'user_page' partner.username %}">{{ partner }}</a></h1>
+    {% else %}
+      <h1>Gelöschtes Konto</h1>
+    {% endif %}
+  </div>
+  <ol class="messages" id="messages" aria-live="polite" data-url="{% url 'chat_new_messages' chat.pk %}">{% include "chats/messages.html" %}</ol>
+  {% if can_write %}
+    {{ form.text.errors }}
+    <form class="compose" id="compose" method="post">
+      {% csrf_token %}
+      {{ form.text }}
+      <button class="round" aria-label="Senden">{% icon "send" %}</button>
+    </form>
+  {% else %}
+    <p class="empty">Ihr seid nicht mehr befreundet, deshalb kannst du hier nichts mehr schreiben.</p>
+  {% endif %}
+  <script src="{% static 'chats/chat.js' %}"></script>
+{% endblock %}

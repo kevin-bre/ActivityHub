@@ -4,6 +4,7 @@
 {% block title %}Freunde – ActivityHub{% endblock %}
 
 {% block content %}
+  {% include "community_tabs.html" with tab="friends" %}
   <h1>Freunde</h1>
   <form class="filter" method="get" role="search">
     <div class="search">
@@ -37,7 +38,10 @@
   {% if friends %}
     <ul class="rows">
       {% for person in friends %}
-        <li>{% include "accounts/person_row.html" with row_user=person %}</li>
+        <li>
+          {% include "accounts/person_row.html" with row_user=person %}
+          <form method="post" action="{% url 'chat_direct' person.username %}">{% csrf_token %}<button class="round secondary" aria-label="{{ person }} schreiben">{% icon "chat" %}</button></form>
+        </li>
       {% endfor %}
     </ul>
   {% else %}

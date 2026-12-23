@@ -1,0 +1,9 @@
+{% load ui %}
+<li>
+  <span class="tile" aria-hidden="true">{{ group.icon }}</span>
+  <div class="grow">
+    <a class="title cover ellipsis" href="{% url 'group_detail' group.pk %}">{{ group }}</a>
+    <span class="muted small ellipsis">{% if not group.is_public %}Privat · {% endif %}{{ group.member_count }} {% if group.member_count == 1 %}Mitglied{% else %}Mitglieder{% endif %}{% if group.description %} · {{ group.description }}{% endif %}</span>
+  </div>
+  {% icon "next" %}
+</li>

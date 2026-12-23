@@ -18,7 +18,7 @@ from .models import Activity, Comment, Location
 
 def filter_activities(request):
     """Return the filtered upcoming activities and the template context for the filter form."""
-    upcoming = Activity.objects.upcoming().for_list()
+    upcoming = Activity.objects.visible_to(request.user).upcoming().for_list()
     suggestions = {activity.sport.name for activity in upcoming}
     suggestions |= {activity.location.name for activity in upcoming}
 
@@ -93,8 +93,15 @@ def activity_map(request):
     return render(request, "activities/map.html", context | {"locations": locations})
 
 
+def get_visible_activity(request, pk):
+    return get_object_or_404(Activity.objects.visible_to(request.user), pk=pk)
+
+
 def invitable_friends(user, activity):
-    return friends_of(user).exclude(pk__in=activity.participants.all())
+    friends = friends_of(user).exclude(pk__in=activity.participants.all())
+    if activity.group:
+        friends = friends.filter(pk__in=activity.group.chat.members.all())
+    return friends
 
 
 def render_detail(request, activity, comment_form):
@@ -112,12 +119,13 @@ def render_detail(request, activity, comment_form):
 
 
 def activity_detail(request, pk):
-    return render_detail(request, get_object_or_404(Activity, pk=pk), CommentForm())
+    return render_detail(request, get_visible_activity(request, pk), CommentForm())
 
 
 @login_required
 def activity_create(request):
-    form = ActivityForm(request.POST or None, initial={"location": request.GET.get("location")})
+    initial = {"location": request.GET.get("location"), "group": request.GET.get("group")}
+    form = ActivityForm(request.POST or None, initial=initial, user=request.user)
     if form.is_valid():
         form.instance.organizer = request.user
         return redirect("activity_detail", pk=form.save().pk)
@@ -128,7 +136,7 @@ def activity_create(request):
 
 @login_required
 def activity_spontaneous(request):
-    form = SpontaneousActivityForm(request.POST or None)
+    form = SpontaneousActivityForm(request.POST or None, user=request.user)
     if form.is_valid():
         form.instance.organizer = request.user
         return redirect("activity_detail", pk=form.save().pk)
@@ -159,7 +167,7 @@ def get_own_editable_activity(request, pk):
 @login_required
 def activity_edit(request, pk):
     activity = get_own_editable_activity(request, pk)
-    form = ActivityForm(request.POST or None, instance=activity)
+    form = ActivityForm(request.POST or None, instance=activity, user=request.user)
     if form.is_valid():
         form.save()
         if {"sport", "location", "start"} & set(form.changed_data):
@@ -197,7 +205,7 @@ def activity_end(request, pk):
 def activity_join(request, pk):
     # Check and join in one transaction, so two people cannot take the last place
     with transaction.atomic():
-        activity = get_object_or_404(Activity, pk=pk)
+        activity = get_visible_activity(request, pk)
         already_joined = request.user in activity.participants.all()
         if activity.is_open and activity.free_places and not already_joined:
             activity.participants.add(request.user)
@@ -208,7 +216,7 @@ def activity_join(request, pk):
 @login_required
 @require_POST
 def activity_leave(request, pk):
-    activity = get_object_or_404(Activity, pk=pk)
+    activity = get_visible_activity(request, pk)
     if activity.is_open and activity.organizer != request.user:
         activity.participants.remove(request.user)
     return redirect("activity_detail", pk=pk)
@@ -217,7 +225,7 @@ def activity_leave(request, pk):
 @login_required
 @require_POST
 def activity_invite(request, pk):
-    activity = get_object_or_404(Activity, pk=pk)
+    activity = get_visible_activity(request, pk)
     if activity.is_open:
         text = f"{request.user} lädt dich ein: {activity}"
         url = reverse("activity_detail", args=[pk])
@@ -239,7 +247,7 @@ def redirect_to_comments(activity_pk):
 @login_required
 @require_POST
 def comment_create(request, pk):
-    activity = get_object_or_404(Activity, pk=pk)
+    activity = get_visible_activity(request, pk)
     form = CommentForm(request.POST)
     if not form.is_valid():
         return render_detail(request, activity, form)

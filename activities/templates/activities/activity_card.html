@@ -5,6 +5,7 @@
     <div class="top">
       <a class="title" href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a>
       {% if activity.cancelled %}<span class="badge cancelled">Abgesagt</span>{% endif %}
+      {% if activity.group %}<span class="badge">{% icon "group" %} {{ activity.group }}</span>{% endif %}
       {% if activity.level != "all" %}<span class="badge">{{ activity.get_level_display }}</span>{% endif %}
     </div>
     <div class="muted">{% if activity.is_running %}bis {{ activity.end|date:"H:i" }}{% else %}{{ activity.start|date:"H:i" }}{% endif %} Uhr · {{ activity.location }}</div>

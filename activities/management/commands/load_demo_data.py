@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from accounts.models import Friendship, Notification, Profile
 from activities.models import Activity, Comment, Location, Sport
+from chats.models import Chat, Group, Message
 
 SPORTS = {"Fußball": "⚽", "Basketball": "🏀", "Volleyball": "🏐", "Laufen": "🏃"}
 
@@ -33,6 +34,19 @@ COMMENTS = [
     ("Fußball", "lena", "jonas", "Ich bringe einen Ball mit."),
     ("Fußball", "lena", "lena", "Super, dann nehme ich die Leibchen mit."),
     ("Laufen", "demo", "lena", "Wo genau treffen wir uns?"),
+]
+
+# Name, description, sport, public, members (the first one is the owner), messages
+GROUPS = [
+    (
+        "Lauftreff Augsburg",
+        "Wir laufen jede Woche eine lockere Runde. Einsteiger sind willkommen.",
+        "Laufen",
+        True,
+        ["lena", "demo", "jonas"],
+        [("lena", "Hallo zusammen! Wer ist am Wochenende dabei?"), ("jonas", "Ich, wenn es nicht regnet.")],
+    ),
+    ("Körbe im Reesepark", "Basketball nach Feierabend.", "Basketball", True, ["jonas"], []),
 ]
 
 
@@ -100,6 +114,28 @@ class Command(BaseCommand):
                         Comment.objects.create(
                             activity=activity, author=User.objects.get(username=author), text=text
                         )
+
+        if not demo.chats.filter(group=None, members=lena).exists():
+            chat = Chat.objects.direct(demo, lena)
+            Message.objects.create(chat=chat, author=lena, text="Hi! Hast du am Wochenende Zeit?")
+
+        for name, description, sport, is_public, members, messages in GROUPS:
+            owner = User.objects.get(username=members[0])
+            if not Group.objects.filter(name=name, owner=owner).exists():
+                chat = Chat.objects.create()
+                chat.members.set(User.objects.filter(username__in=members))
+                Group.objects.create(
+                    chat=chat,
+                    owner=owner,
+                    name=name,
+                    description=description,
+                    sport=Sport.objects.get(name=sport),
+                    is_public=is_public,
+                )
+                for author, text in messages:
+                    Message.objects.create(
+                        chat=chat, author=User.objects.get(username=author), text=text
+                    )
 
         if options["verbosity"]:
             self.stdout.write(self.style.SUCCESS("Beispieldaten sind angelegt."))

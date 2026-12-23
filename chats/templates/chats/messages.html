@@ -1,0 +1,8 @@
+{% load ui %}
+{% for message in chat_messages %}
+  <li class="bubble{% if message.author == user %} own{% endif %}" data-id="{{ message.pk }}">
+    {% if chat.group and message.author != user %}<span class="author">{{ message.author }}</span>{% endif %}
+    <span class="text">{{ message.text|linebreaksbr }}</span>
+    <time datetime="{{ message.created|date:'c' }}">{{ message.created|date:"d.m., H:i" }}</time>
+  </li>
+{% endfor %}

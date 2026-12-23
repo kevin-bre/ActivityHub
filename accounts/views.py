@@ -57,7 +57,7 @@ def user_page(request, username):
         request,
         person,
         friendship=Friendship.objects.between(request.user, person),
-        activities=person.organized_activities.upcoming().for_list(),
+        activities=person.organized_activities.visible_to(request.user).upcoming().for_list(),
     )
 
 

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}{{ title }} – ActivityHub{% endblock %}
+
+{% block content %}
+  <h1>{{ title }}</h1>
+  <form class="form" method="post">
+    {% csrf_token %}
+    <div class="field">
+      <label for="{{ form.name.id_for_label }}">Wie heißt die Gruppe?</label>
+      {{ form.name.errors }}{{ form.name }}
+    </div>
+    <div class="field">
+      <label for="{{ form.description.id_for_label }}">Worum geht es? <span class="muted">(freiwillig)</span></label>
+      {{ form.description.errors }}{{ form.description }}
+    </div>
+    <fieldset>
+      <legend>{{ form.sport.label }}</legend>
+      {{ form.sport.errors }}
+      <div class="chips wrap">
+        {% for radio in form.sport %}<label class="chip">{{ radio.tag }}{{ radio.data.value.instance.icon|default:"👥" }} {{ radio.choice_label }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ form.is_public.label }}</legend>
+      {{ form.is_public.errors }}
+      <div class="chips wrap">{% for radio in form.is_public %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+      <p class="helptext" style="margin: 0.5rem 0 0">Öffentliche Gruppen kann jeder finden und beitreten. In private nimmst du deine Freunde selbst auf.</p>
+    </fieldset>
+    <div class="actions">
+      <button>{% if form.instance.pk %}Speichern{% else %}Gruppe gründen{% endif %}</button>
+      <a class="button secondary" href="{% if form.instance.pk %}{% url 'group_detail' form.instance.pk %}{% else %}{% url 'groups' %}{% endif %}">Abbrechen</a>
+      {% if form.instance.pk %}<a class="button danger" href="{% url 'group_delete' form.instance.pk %}">{% icon "trash" %} Gruppe löschen</a>{% endif %}
+    </div>
+  </form>
+{% endblock %}

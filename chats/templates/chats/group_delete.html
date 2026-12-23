@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Gruppe löschen – ActivityHub{% endblock %}
+
+{% block content %}
+  <form class="form card narrow" method="post">
+    {% csrf_token %}
+    <h1 style="margin: 0">„{{ group }}“ löschen?</h1>
+    <p style="margin: 0">Der Chat und alle Aktivitäten der Gruppe werden für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.</p>
+    <div class="actions">
+      <button class="danger">Endgültig löschen</button>
+      <a class="button secondary" href="{% url 'group_detail' group.pk %}">Zurück</a>
+    </div>
+  </form>
+{% endblock %}

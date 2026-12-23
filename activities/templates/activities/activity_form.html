@@ -62,6 +62,13 @@
       {{ form.level.errors }}
       <div class="chips wrap">{% for radio in form.level %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
     </fieldset>
+    {% if form.group %}
+      <fieldset>
+        <legend>{{ form.group.label }}</legend>
+        {{ form.group.errors }}
+        <div class="chips wrap">{% for radio in form.group %}<label class="chip">{{ radio.tag }}{{ radio.data.value.instance.icon }} {{ radio.choice_label }}</label>{% endfor %}</div>
+      </fieldset>
+    {% endif %}
     {% if form.description %}
       <div class="field">
         <label for="{{ form.description.id_for_label }}">Was sollten die anderen wissen? <span class="muted">(freiwillig)</span></label>
