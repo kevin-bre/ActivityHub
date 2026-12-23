@@ -66,7 +66,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .nav-item[aria-current] { color: var(--accent); font-weight: 600; }
 .nav-icon { position: relative; display: grid; }
 .nav-create .nav-icon { padding: 0.6rem; border-radius: 50%; background: var(--green); color: white; }
-.nav-create .nav-label, .wide-only { display: none; }
+.nav-create .nav-label, .bell .nav-label, .nav .wide-only { display: none; }
 .count {
   display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem;
   border-radius: 1rem; background: light-dark(#b8480f, #c9551a); color: white; font-size: 0.72rem; font-weight: 700;
@@ -84,7 +84,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   }
   .topbar { z-index: 21; }
   .nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.75rem; border-radius: 12px; font-size: 1rem; }
-  .nav-item.wide-only { display: flex; }
+  .nav .wide-only { display: flex; }
   .nav-item:hover { background: var(--background); }
   .nav-item[aria-current] { background: var(--tint); }
   .nav-create { order: -1; margin-bottom: 0.75rem; }
@@ -273,3 +273,18 @@ summary { cursor: pointer; }
 .popup strong { font-size: 1rem; }
 .popup li + li { margin-top: 0.3rem; }
 @media (min-width: 60rem) { .map-page main { max-width: 72rem; } }
+
+/* Profile */
+.profile { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.profile h1, .profile p { margin: 0; }
+.profile .grow { flex: 1; min-width: 9rem; overflow-wrap: anywhere; }
+.profile .full { width: 100%; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding-top: 1rem; border-top: 1px solid var(--border); text-align: center; }
+.stats div { display: flex; flex-direction: column-reverse; }
+.stats dt { color: var(--muted); font-size: 0.875rem; }
+.stats dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+
+.invite { margin-top: 1rem; }
+.invite summary { list-style: none; }
+.invite summary::-webkit-details-marker { display: none; }
+.invite form { display: grid; justify-items: start; gap: 0.75rem; margin-top: 0.75rem; }

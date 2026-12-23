@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}{{ person }} – ActivityHub{% endblock %}
+
+{% block content %}
+  <section class="card profile">
+    {% avatar person "large" %}
+    <div class="grow">
+      <h1>{{ person }}</h1>
+      <p class="muted">Dabei seit {{ person.date_joined|date:"F Y" }}</p>
+    </div>
+    {% if is_self %}
+      <a class="button secondary" href="{% url 'settings' %}">{% icon "edit" %} Bearbeiten</a>
+    {% endif %}
+    {% if person.profile.bio %}<p class="full">{{ person.profile.bio }}</p>{% endif %}
+    {% if person.profile.favorite_sports.all %}
+      <div class="chips wrap full">
+        {% for sport in person.profile.favorite_sports.all %}<span class="badge">{{ sport.icon }} {{ sport }}</span>{% endfor %}
+      </div>
+    {% endif %}
+    <dl class="stats full">
+      <div><dt>mitgemacht</dt><dd>{{ past_count }}</dd></div>
+      <div><dt>organisiert</dt><dd>{{ organized_count }}</dd></div>
+      <div><dt>{% if friend_count == 1 %}Freund{% else %}Freunde{% endif %}</dt><dd>{{ friend_count }}</dd></div>
+    </dl>
+    {% if not is_self %}
+      <div class="actions full">
+        {% if not friendship %}
+          <form method="post" action="{% url 'friend_request' person.username %}">{% csrf_token %}<button>{% icon "plus" %} Als Freund anfragen</button></form>
+        {% elif friendship.accepted %}
+          <form method="post" action="{% url 'friend_remove' person.username %}">{% csrf_token %}<button class="secondary">Freundschaft beenden</button></form>
+        {% elif friendship.from_user == user %}
+          <span class="muted">Anfrage gesendet</span>
+          <form method="post" action="{% url 'friend_remove' person.username %}">{% csrf_token %}<button class="secondary">Zurückziehen</button></form>
+        {% else %}
+          <form method="post" action="{% url 'friend_accept' person.username %}">{% csrf_token %}<button>Anfrage annehmen</button></form>
+          <form method="post" action="{% url 'friend_remove' person.username %}">{% csrf_token %}<button class="secondary">Ablehnen</button></form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+  {% if is_self %}
+    <h2>Meine Aktivitäten</h2>
+    <div class="tabs">
+      <a href="{% url 'profile' %}"{% if not show_past %} aria-current="page"{% endif %}>Kommende</a>
+      <a href="{% url 'profile' %}?ansicht=vergangen"{% if show_past %} aria-current="page"{% endif %}>Vergangene</a>
+    </div>
+    {% if show_past %}
+      {% include "activities/activity_list.html" with empty_text="Hier steht später, wo du mitgemacht hast." %}
+    {% else %}
+      {% include "activities/activity_list.html" with empty_text="Du hast gerade nichts geplant." %}
+    {% endif %}
+  {% else %}
+    <h2>Organisiert demnächst</h2>
+    {% include "activities/activity_list.html" with empty_text="Gerade nichts geplant." %}
+  {% endif %}
+{% endblock %}

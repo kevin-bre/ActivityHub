@@ -1,11 +1,14 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user, get_user_model
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from activities.models import Activity, Location, Sport
+
+from .models import Friendship, Notification, friends_of
 
 PASSWORD = "sommer-am-lech-26"
 
@@ -88,6 +91,14 @@ class SettingsTests(TestCase):
         self.client.force_login(self.user)
         self.assertContains(self.client.get(reverse("home")), 'data-theme="dark"')
 
+    def test_bio_and_favorite_sports_are_shown_on_the_profile(self):
+        sport = Sport.objects.create(name="Klettern")
+        data = {"theme": "auto", "bio": "Klettere gern", "favorite_sports": [sport.pk]}
+        self.client.post(reverse("settings"), data)
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, "Klettere gern")
+        self.assertContains(response, "Klettern")
+
     def test_unknown_theme_is_rejected(self):
         response = self.client.post(reverse("settings"), {"theme": "pink"})
         self.assertIn("theme", response.context["form"].errors)
@@ -111,7 +122,7 @@ class SettingsTests(TestCase):
         self.assertIn("old_password", response.context["form"].errors)
 
 
-class FollowTests(TestCase):
+class FriendTests(TestCase):
     def setUp(self):
         User = get_user_model()
         self.anna, self.ben, self.carl = [User.objects.create_user(n) for n in ("anna", "ben", "carl")]
@@ -129,43 +140,68 @@ class FollowTests(TestCase):
             sport=self.sport, location=self.location, organizer=organizer, **(values | changes)
         )
 
-    def url(self, name, user):
-        return reverse(name, args=[user.username])
+    def post(self, name, user):
+        return self.client.post(reverse(name, args=[user.username]))
 
-    def follow(self, user):
-        return self.client.post(self.url("follow", user))
+    def make_friends(self):
+        Friendship.objects.create(from_user=self.ben, to_user=self.anna, accepted=True)
 
-    def followed(self):
-        return list(self.client.get(reverse("profile")).context["following"])
-
-    def test_follow_and_unfollow(self):
-        self.assertContains(self.client.get(self.url("user_page", self.ben)), self.url("follow", self.ben))
-        self.assertRedirects(self.follow(self.ben), self.url("user_page", self.ben))
-        self.follow(self.ben)
-        self.assertEqual(self.followed(), [self.ben])
-        self.assertContains(self.client.get(self.url("user_page", self.ben)), self.url("unfollow", self.ben))
-        self.client.post(self.url("unfollow", self.ben))
-        self.assertEqual(self.followed(), [])
-
-    def test_following_is_not_mutual(self):
-        self.follow(self.ben)
+    def test_request_must_be_accepted(self):
+        self.post("friend_request", self.ben)
+        self.assertEqual(list(friends_of(self.anna)), [])
+        self.assertEqual(self.post("friend_accept", self.ben).status_code, 404)
         self.client.force_login(self.ben)
-        self.assertEqual(self.followed(), [])
+        self.assertContains(self.client.get(reverse("friends")), "Anfragen an dich")
+        self.post("friend_accept", self.anna)
+        self.assertEqual(list(friends_of(self.anna)), [self.ben])
+        self.assertEqual(list(friends_of(self.ben)), [self.anna])
 
-    def test_users_cannot_follow_themselves(self):
-        self.follow(self.anna)
-        self.assertEqual(self.followed(), [])
+    def test_requests_from_both_sides_become_a_friendship(self):
+        self.post("friend_request", self.ben)
+        self.post("friend_request", self.ben)
+        self.assertEqual(Friendship.objects.filter(accepted=False).count(), 1)
+        self.client.force_login(self.ben)
+        self.post("friend_request", self.anna)
+        self.assertEqual(Friendship.objects.filter(accepted=True).count(), 1)
+
+    def test_database_allows_only_one_entry_per_pair(self):
+        self.make_friends()
+        with self.assertRaises(IntegrityError):
+            Friendship.objects.create(from_user=self.anna, to_user=self.ben)
+
+    def test_users_cannot_befriend_themselves(self):
+        self.post("friend_request", self.anna)
+        self.assertFalse(Friendship.objects.exists())
+
+    def test_request_can_be_declined_and_friendship_ended(self):
+        for accepted in (False, True):
+            with self.subTest(accepted=accepted):
+                Friendship.objects.create(from_user=self.ben, to_user=self.anna, accepted=accepted)
+                self.post("friend_remove", self.ben)
+                self.assertFalse(Friendship.objects.exists())
+
+    def test_strangers_cannot_end_a_friendship(self):
+        self.make_friends()
+        self.client.force_login(self.carl)
+        self.post("friend_remove", self.anna)
+        self.assertTrue(Friendship.objects.exists())
+
+    def test_changes_need_login_and_post(self):
+        for name in ("friend_request", "friend_accept", "friend_remove"):
+            url = reverse(name, args=["ben"])
+            with self.subTest(name):
+                self.client.force_login(self.anna)
+                self.assertEqual(self.client.get(url).status_code, 405)
+                self.client.logout()
+                self.assertRedirects(self.client.post(url), f"{reverse('login')}?next={url}")
+
+    def test_search_finds_other_users(self):
+        response = self.client.get(reverse("friends"), {"q": "N"})
+        self.assertEqual(list(response.context["found"]), [self.ben])
 
     def test_own_user_page_leads_to_profile(self):
-        self.assertRedirects(self.client.get(self.url("user_page", self.anna)), reverse("profile"))
-
-    def test_following_needs_login_and_post(self):
-        self.assertEqual(self.client.get(self.url("follow", self.ben)).status_code, 405)
-        self.client.logout()
-        for name in ("user_page", "follow", "unfollow"):
-            with self.subTest(name):
-                url = self.url(name, self.ben)
-                self.assertRedirects(self.client.post(url), f"{reverse('login')}?next={url}")
+        url = reverse("user_page", args=["anna"])
+        self.assertRedirects(self.client.get(url), reverse("profile"))
 
     def test_unknown_user_is_not_found(self):
         self.assertEqual(self.client.get(reverse("user_page", args=["niemand"])).status_code, 404)
@@ -174,34 +210,105 @@ class FollowTests(TestCase):
         self.create_activity(self.ben, cancelled=True)
         self.create_activity(self.ben, start=timezone.now() - timedelta(days=1))
         self.by_carl.participants.add(self.ben)
-        response = self.client.get(self.url("user_page", self.ben))
+        response = self.client.get(reverse("user_page", args=["ben"]))
         self.assertEqual(list(response.context["activities"]), [self.by_ben])
 
-    def test_filter_shows_only_activities_organized_by_followed_users(self):
-        self.follow(self.ben)
+    def test_filter_shows_only_activities_organized_by_friends(self):
+        self.make_friends()
         self.by_carl.participants.add(self.ben)
-        response = self.client.get(reverse("home"), {"followed": "on"})
-        self.assertEqual(list(response.context["activities"]), [self.by_ben])
-
-    def test_filter_on_map_hides_locations_without_matching_activities(self):
         Location.objects.create(name="Halle", address="Weg 2", latitude=48.4, longitude=10.8)
-        self.follow(self.ben)
-        response = self.client.get(reverse("map"), {"followed": "on"})
+        response = self.client.get(reverse("home"), {"friends": "on"})
+        self.assertEqual(list(response.context["activities"]), [self.by_ben])
+        response = self.client.get(reverse("map"), {"friends": "on"})
         self.assertEqual(response.context["locations"], [self.location])
-        self.assertEqual(response.context["locations"][0].upcoming, [self.by_ben])
 
     def test_filter_is_only_available_after_login(self):
-        self.assertContains(self.client.get(reverse("home")), 'name="followed"')
+        self.assertContains(self.client.get(reverse("home")), 'name="friends"')
         self.client.logout()
-        response = self.client.get(reverse("home"), {"followed": "on"})
-        self.assertNotContains(response, 'name="followed"')
+        response = self.client.get(reverse("home"), {"friends": "on"})
+        self.assertNotContains(response, 'name="friends"')
         self.assertEqual(len(response.context["activities"]), 2)
 
     def test_names_on_the_detail_page_link_to_the_user_page(self):
         self.by_ben.participants.add(self.carl)
         response = self.client.get(reverse("activity_detail", args=[self.by_ben.pk]))
         for user in (self.ben, self.carl):
-            self.assertContains(response, self.url("user_page", user))
+            self.assertContains(response, reverse("user_page", args=[user.username]))
+
+
+class NotificationTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.anna, self.ben, self.carl = [User.objects.create_user(n) for n in ("anna", "ben", "carl")]
+        Friendship.objects.create(from_user=self.anna, to_user=self.ben, accepted=True)
+        sport = Sport.objects.create(name="Fußball")
+        location = Location.objects.create(name="Platz", address="Weg 1", latitude=48.3, longitude=10.9)
+        location.sports.add(sport)
+        self.activity = Activity.objects.create(
+            sport=sport,
+            location=location,
+            organizer=self.anna,
+            start=timezone.now() + timedelta(days=2),
+            max_participants=4,
+        )
+        self.client.force_login(self.anna)
+
+    def post(self, name, data=None):
+        return self.client.post(reverse(name, args=[self.activity.pk]), data)
+
+    def texts(self, user):
+        return [notification.text for notification in user.notifications.all()]
+
+    def test_organizer_learns_about_new_participants_and_comments(self):
+        self.client.force_login(self.ben)
+        self.post("activity_join")
+        self.post("activity_join")
+        self.post("comment_create", {"text": "Hallo"})
+        texts = self.texts(self.anna)
+        self.assertEqual(len(texts), 2)
+        self.assertIn("ben hat kommentiert", texts[0])
+        self.assertIn("ben macht mit", texts[1])
+        self.assertEqual(self.texts(self.ben), [])
+
+    def test_participants_learn_about_cancellation(self):
+        self.activity.participants.add(self.ben)
+        self.post("activity_cancel")
+        self.assertIn("abgesagt", self.texts(self.ben)[0])
+        self.assertEqual(self.texts(self.anna), [])
+        self.assertEqual(self.texts(self.carl), [])
+
+    def test_participants_learn_about_a_new_time_but_not_about_a_new_text(self):
+        self.activity.participants.add(self.ben)
+        data = {
+            "sport": self.activity.sport.pk,
+            "location": self.activity.location.pk,
+            "start": f"{timezone.localtime(self.activity.start):%Y-%m-%dT%H:%M}",
+            "max_participants": 4,
+            "level": "all",
+            "description": "Neu",
+        }
+        Activity.objects.update(start=self.activity.start.replace(second=0, microsecond=0))
+        self.post("activity_edit", data)
+        self.assertEqual(self.texts(self.ben), [])
+        new_start = timezone.localtime(self.activity.start) + timedelta(days=1)
+        self.post("activity_edit", data | {"start": f"{new_start:%Y-%m-%dT%H:%M}"})
+        self.assertIn("geändert", self.texts(self.ben)[0])
+
+    def test_only_friends_can_be_invited_and_only_once(self):
+        for _ in range(2):
+            self.post("activity_invite", {"friends": ["ben", "carl"]})
+        self.assertEqual(len(self.texts(self.ben)), 1)
+        self.assertEqual(self.texts(self.carl), [])
+
+    def test_notifications_are_marked_as_read_when_opened(self):
+        Notification.objects.send([self.anna], "Etwas ist passiert", "/")
+        self.assertContains(self.client.get(reverse("home")), 'class="count"')
+        self.assertContains(self.client.get(reverse("notifications")), "Etwas ist passiert")
+        self.assertNotContains(self.client.get(reverse("home")), 'class="count"')
+
+    def test_notifications_are_private(self):
+        Notification.objects.send([self.ben], "Nur für Ben", "/")
+        self.assertNotContains(self.client.get(reverse("notifications")), "Nur für Ben")
 
 
 class ProfileActivitiesTests(TestCase):
@@ -226,25 +333,25 @@ class ProfileActivitiesTests(TestCase):
         activity.participants.add(self.anna)
         return activity
 
+    def listed(self, **params):
+        return list(self.client.get(reverse("profile"), params).context["activities"])
+
     def test_past_activities_are_listed_separately_newest_first(self):
         old = self.create_activity(self.anna, -48)
         recent = self.create_activity(self.ben, -24)
         own = self.create_activity(self.anna, 24)
         joined = self.create_activity(self.ben, 24)
-        context = self.client.get(reverse("profile")).context
-        self.assertEqual(list(context["activities"]), [own])
-        self.assertEqual(list(context["joined_activities"]), [joined])
-        self.assertEqual(list(context["past_activities"]), [recent, old])
+        self.assertEqual(self.listed(), [own, joined])
+        self.assertEqual(self.listed(ansicht="vergangen"), [recent, old])
 
     def test_running_activity_is_not_past_until_it_ends(self):
         running = self.create_activity(self.anna, -1, end=timezone.now() + timedelta(hours=1))
         ended = self.create_activity(self.anna, -2, end=timezone.now() - timedelta(hours=1))
-        context = self.client.get(reverse("profile")).context
-        self.assertEqual(list(context["activities"]), [running])
-        self.assertEqual(list(context["past_activities"]), [ended])
+        self.assertEqual(self.listed(), [running])
+        self.assertEqual(self.listed(ansicht="vergangen"), [ended])
 
     def test_cancelled_activity_stays_visible_until_its_start(self):
         cancelled = self.create_activity(self.ben, 24, cancelled=True)
         response = self.client.get(reverse("profile"))
-        self.assertEqual(list(response.context["joined_activities"]), [cancelled])
+        self.assertEqual(list(response.context["activities"]), [cancelled])
         self.assertContains(response, "Abgesagt")

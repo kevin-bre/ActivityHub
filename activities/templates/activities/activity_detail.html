@@ -44,6 +44,18 @@
       {% else %}
         <p class="muted" style="margin: 0">Wer dabei ist, siehst du nach dem Anmelden.</p>
       {% endif %}
+      {% if invitable %}
+        <details class="invite">
+          <summary class="button secondary">{% icon "send" %} Freunde einladen</summary>
+          <form method="post" action="{% url 'activity_invite' activity.pk %}">
+            {% csrf_token %}
+            <div class="chips wrap">
+              {% for friend in invitable %}<label class="chip"><input type="checkbox" name="friends" value="{{ friend.username }}">{{ friend }}</label>{% endfor %}
+            </div>
+            <button>Einladen</button>
+          </form>
+        </details>
+      {% endif %}
     </section>
 
     {% if activity.is_open %}

@@ -3,9 +3,10 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Profile
+from accounts.models import Friendship, Notification, Profile
 from activities.models import Activity, Comment, Location, Sport
 
 SPORTS = {"Fußball": "⚽", "Basketball": "🏀", "Volleyball": "🏐", "Laufen": "🏃"}
@@ -47,12 +48,24 @@ class Command(BaseCommand):
         for username in ("lena", "jonas"):
             if not User.objects.filter(username=username).exists():
                 User.objects.create_user(username)
-        demo = User.objects.get(username="demo")
-        if not Profile.objects.filter(user=demo).exists():
-            Profile.objects.create(user=demo).following.add(User.objects.get(username="lena"))
+        demo, lena, jonas = [User.objects.get(username=name) for name in ("demo", "lena", "jonas")]
+        if not Friendship.objects.between(demo, lena):
+            Friendship.objects.create(from_user=demo, to_user=lena, accepted=True)
+        if not Friendship.objects.between(demo, jonas):
+            Friendship.objects.create(from_user=jonas, to_user=demo)
+            Notification.objects.send(
+                [demo], "jonas möchte mit dir befreundet sein.", reverse("friends")
+            )
 
         for name, icon in SPORTS.items():
             Sport.objects.get_or_create(name=name, defaults={"icon": icon})
+        for user, bio, sport in (
+            (lena, "Spiele seit der Schule Volleyball und Fußball.", "Volleyball"),
+            (jonas, "Meistens auf dem Basketballplatz zu finden.", "Basketball"),
+        ):
+            profile, created = Profile.objects.get_or_create(user=user, defaults={"bio": bio})
+            if created:
+                profile.favorite_sports.add(Sport.objects.get(name=sport))
 
         for name, address, latitude, longitude, sports in LOCATIONS:
             location, created = Location.objects.get_or_create(

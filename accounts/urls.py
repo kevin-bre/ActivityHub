@@ -17,6 +17,9 @@ urlpatterns = [
     path("profil/einstellungen/", views.settings, name="settings"),
     path("profil/passwort/", views.PasswordChange.as_view(), name="password_change"),
     path("nutzer/<str:username>/", views.user_page, name="user_page"),
-    path("nutzer/<str:username>/folgen/", views.follow, name="follow"),
-    path("nutzer/<str:username>/entfolgen/", views.unfollow, name="unfollow"),
+    path("nutzer/<str:username>/anfragen/", views.friend_request, name="friend_request"),
+    path("nutzer/<str:username>/annehmen/", views.friend_accept, name="friend_accept"),
+    path("nutzer/<str:username>/entfernen/", views.friend_remove, name="friend_remove"),
+    path("freunde/", views.friends, name="friends"),
+    path("mitteilungen/", views.notifications, name="notifications"),
 ]

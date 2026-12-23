@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
@@ -8,6 +9,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from accounts.models import Notification, friends_of
 
 from .forms import ActivityFilterForm, ActivityForm, CommentForm, SpontaneousActivityForm
 from .models import Activity, Comment, Location
@@ -22,13 +25,13 @@ def filter_activities(request):
     activities = upcoming
     filter_form = ActivityFilterForm(request.GET)
     if not request.user.is_authenticated:
-        del filter_form.fields["followed"]
+        del filter_form.fields["friends"]
     filter_form.is_valid()
     sport = filter_form.cleaned_data.get("sport")
     words = filter_form.cleaned_data.get("q", "").split()
     level = filter_form.cleaned_data.get("level")
     when = filter_form.cleaned_data.get("when")
-    followed = filter_form.cleaned_data.get("followed", False)
+    friends = filter_form.cleaned_data.get("friends", False)
     if sport:
         activities = activities.filter(sport=sport)
     for word in words:
@@ -44,15 +47,15 @@ def filter_activities(request):
         activities = activities.filter(start__lt=midnight + timedelta(days=days))
     if level:
         activities = activities.filter(level__in=[level, Activity.Level.ALL])
-    if followed:
-        activities = activities.filter(organizer__followers__user=request.user)
+    if friends:
+        activities = activities.filter(organizer__in=friends_of(request.user))
     return activities, {
         "filter_form": filter_form,
         "suggestions": sorted(suggestions),
         "sport": sport,
         "words": words,
-        "more_filters": bool(when or level or followed),
-        "is_filtered": bool(sport or words or when or level or followed),
+        "more_filters": bool(when or level or friends),
+        "is_filtered": bool(sport or words or when or level or friends),
     }
 
 
@@ -90,8 +93,17 @@ def activity_map(request):
     return render(request, "activities/map.html", context | {"locations": locations})
 
 
+def invitable_friends(user, activity):
+    return friends_of(user).exclude(pk__in=activity.participants.all())
+
+
 def render_detail(request, activity, comment_form):
     context = {
+        "invitable": (
+            invitable_friends(request.user, activity)
+            if request.user.is_authenticated and activity.is_open and activity.free_places
+            else []
+        ),
         "activity": activity,
         "comments": activity.comments.select_related("author"),
         "comment_form": comment_form,
@@ -123,6 +135,20 @@ def activity_spontaneous(request):
     return render(request, "activities/activity_form.html", {"form": form, "title": "Jetzt spontan"})
 
 
+def notify_others(request, activity, text):
+    Notification.objects.send(
+        activity.participants.exclude(pk=request.user.pk),
+        text,
+        reverse("activity_detail", args=[activity.pk]),
+    )
+
+
+def notify_organizer(request, activity, text):
+    if activity.organizer != request.user:
+        url = reverse("activity_detail", args=[activity.pk])
+        Notification.objects.send([activity.organizer], text, url)
+
+
 def get_own_editable_activity(request, pk):
     activity = get_object_or_404(Activity, pk=pk, organizer=request.user)
     if not activity.is_open or activity.is_running:
@@ -136,6 +162,8 @@ def activity_edit(request, pk):
     form = ActivityForm(request.POST or None, instance=activity)
     if form.is_valid():
         form.save()
+        if {"sport", "location", "start"} & set(form.changed_data):
+            notify_others(request, activity, f"{request.user} hat „{activity}“ geändert.")
         return redirect("activity_detail", pk=pk)
     return render(
         request, "activities/activity_form.html", {"form": form, "title": "Aktivität bearbeiten"}
@@ -148,6 +176,7 @@ def activity_cancel(request, pk):
     if request.method == "POST":
         activity.cancelled = True
         activity.save()
+        notify_others(request, activity, f"{request.user} hat „{activity}“ abgesagt.")
         return redirect("activity_detail", pk=pk)
     return render(request, "activities/activity_cancel.html", {"activity": activity})
 
@@ -169,8 +198,10 @@ def activity_join(request, pk):
     # Check and join in one transaction, so two people cannot take the last place
     with transaction.atomic():
         activity = get_object_or_404(Activity, pk=pk)
-        if activity.is_open and activity.free_places:
+        already_joined = request.user in activity.participants.all()
+        if activity.is_open and activity.free_places and not already_joined:
             activity.participants.add(request.user)
+            notify_organizer(request, activity, f"{request.user} macht mit: {activity}")
     return redirect("activity_detail", pk=pk)
 
 
@@ -180,6 +211,24 @@ def activity_leave(request, pk):
     activity = get_object_or_404(Activity, pk=pk)
     if activity.is_open and activity.organizer != request.user:
         activity.participants.remove(request.user)
+    return redirect("activity_detail", pk=pk)
+
+
+@login_required
+@require_POST
+def activity_invite(request, pk):
+    activity = get_object_or_404(Activity, pk=pk)
+    if activity.is_open:
+        text = f"{request.user} lädt dich ein: {activity}"
+        url = reverse("activity_detail", args=[pk])
+        friends = invitable_friends(request.user, activity)
+        friends = friends.filter(username__in=request.POST.getlist("friends"))
+        # Nobody gets the same invitation twice
+        friends = friends.exclude(
+            pk__in=Notification.objects.filter(text=text, url=url).values("user")
+        )
+        Notification.objects.send(friends, text, url)
+        messages.success(request, "Deine Einladung ist unterwegs.")
     return redirect("activity_detail", pk=pk)
 
 
@@ -197,6 +246,7 @@ def comment_create(request, pk):
     form.instance.activity = activity
     form.instance.author = request.user
     form.save()
+    notify_organizer(request, activity, f"{request.user} hat kommentiert: {activity}")
     return redirect_to_comments(pk)
 
 

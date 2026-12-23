@@ -397,15 +397,11 @@ class ParticipationTests(TestCase):
         self.assertRedirects(response, self.detail_url)
         self.assertParticipants(self.organizer, self.user, self.other)
 
-    def test_profile_separates_organized_and_joined_activities(self):
+    def test_profile_marks_organized_and_joined_activities(self):
         self.activity.participants.add(self.user)
-        context = self.client.get(reverse("profile")).context
-        self.assertEqual(list(context["activities"]), [])
-        self.assertEqual(list(context["joined_activities"]), [self.activity])
+        self.assertContains(self.client.get(reverse("profile")), "Du bist dabei")
         self.client.force_login(self.organizer)
-        context = self.client.get(reverse("profile")).context
-        self.assertEqual(list(context["activities"]), [self.activity])
-        self.assertEqual(list(context["joined_activities"]), [])
+        self.assertContains(self.client.get(reverse("profile")), "Dein Termin")
 
     def test_home_does_not_query_every_activity(self):
         self.client.logout()

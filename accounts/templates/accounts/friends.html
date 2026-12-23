@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Freunde – ActivityHub{% endblock %}
+
+{% block content %}
+  <h1>Freunde</h1>
+  <form class="filter" method="get" role="search">
+    <div class="search">
+      {% icon "search" %}
+      <input type="search" name="q" value="{{ query }}" placeholder="Leute nach Benutzername suchen" aria-label="Leute suchen">
+    </div>
+  </form>
+  {% if query %}
+    <h2>Gefunden</h2>
+    {% if found %}
+      <ul class="rows">
+        {% for person in found %}<li>{% include "accounts/person_row.html" with row_user=person %}{% icon "next" %}</li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Niemand heißt so ähnlich wie „{{ query }}“.</p>
+    {% endif %}
+  {% endif %}
+  {% if received %}
+    <h2>Anfragen an dich</h2>
+    <ul class="rows">
+      {% for friendship in received %}
+        <li>
+          {% include "accounts/person_row.html" with row_user=friendship.from_user %}
+          <form method="post" action="{% url 'friend_remove' friendship.from_user.username %}">{% csrf_token %}<button class="round secondary" aria-label="Anfrage von {{ friendship.from_user }} ablehnen">{% icon "close" %}</button></form>
+          <form method="post" action="{% url 'friend_accept' friendship.from_user.username %}">{% csrf_token %}<button class="round" aria-label="Anfrage von {{ friendship.from_user }} annehmen">{% icon "check" %}</button></form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <h2>Deine Freunde</h2>
+  {% if friends %}
+    <ul class="rows">
+      {% for person in friends %}
+        <li>{% include "accounts/person_row.html" with row_user=person %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">Noch niemand. Such oben nach einem Namen oder tippe bei einer Aktivität auf eine Person.</p>
+  {% endif %}
+  {% if sent %}
+    <h2>Noch nicht beantwortet</h2>
+    <ul class="rows">
+      {% for friendship in sent %}
+        <li>
+          {% include "accounts/person_row.html" with row_user=friendship.to_user %}
+          <form method="post" action="{% url 'friend_remove' friendship.to_user.username %}">{% csrf_token %}<button class="secondary">Zurückziehen</button></form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

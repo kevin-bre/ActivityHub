@@ -42,7 +42,7 @@ class ActivityFilterForm(forms.Form):
         label="Niveau",
         widget=forms.RadioSelect,
     )
-    followed = forms.BooleanField(required=False, label="Nur Leute, denen ich folge")
+    friends = forms.BooleanField(required=False, label="Nur von Freunden")
 
 
 class SportLocationForm(forms.ModelForm):

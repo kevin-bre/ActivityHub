@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}Mitteilungen – ActivityHub{% endblock %}
+
+{% block content %}
+  <h1>Mitteilungen</h1>
+  {% if notifications %}
+    <ul class="rows">
+      {% for notification in notifications %}
+        <li>
+          <div class="grow">
+            <a class="title cover" href="{{ notification.url }}">{{ notification.text }}</a>
+            <span class="muted small">{{ notification.created|date:"d.m.Y, H:i" }} Uhr</span>
+          </div>
+          {% if not notification.read %}<span class="badge running">Neu</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="empty">Hier erfährst du, wenn jemand mitmacht, etwas abgesagt wird oder dich jemand einlädt.</p>
+  {% endif %}
+{% endblock %}

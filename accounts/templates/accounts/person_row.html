@@ -1,0 +1,6 @@
+{% load ui %}
+{% avatar row_user %}
+<div class="grow">
+  <a class="title cover ellipsis" href="{% url 'user_page' row_user.username %}">{{ row_user }}</a>
+  {% if row_user.profile.bio %}<span class="muted small ellipsis">{{ row_user.profile.bio }}</span>{% endif %}
+</div>

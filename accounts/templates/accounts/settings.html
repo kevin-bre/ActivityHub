@@ -1,16 +1,34 @@
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}Einstellungen – ActivityHub{% endblock %}
 
 {% block content %}
-  <h1>Einstellungen</h1>
-  <form class="card" method="post">
+  <a class="back" href="{% url 'profile' %}">{% icon "back" %} Profil</a>
+  <h1>Profil und Einstellungen</h1>
+  <form class="form card" method="post">
     {% csrf_token %}
-    {{ form.as_div }}
-    <button>Speichern</button>
+    <div class="field">
+      <label for="{{ form.bio.id_for_label }}">{{ form.bio.label }}</label>
+      {{ form.bio.errors }}{{ form.bio }}
+    </div>
+    <fieldset>
+      <legend>{{ form.favorite_sports.label }}</legend>
+      {{ form.favorite_sports.errors }}
+      <div class="chips wrap">
+        {% for box in form.favorite_sports %}<label class="chip">{{ box.tag }}{{ box.data.value.instance.icon }} {{ box.choice_label }}</label>{% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>{{ form.theme.label }}</legend>
+      {{ form.theme.errors }}
+      <div class="chips wrap">{% for radio in form.theme %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+    </fieldset>
+    <div><button>Speichern</button></div>
   </form>
-  <p>
-    <a class="button secondary" href="{% url 'password_change' %}">Passwort ändern</a>
-    <a class="button secondary" href="{% url 'profile' %}">Zurück zum Profil</a>
-  </p>
+  <h2>Konto</h2>
+  <ul class="rows">
+    <li>{% icon "lock" %}<div class="grow"><a class="title cover" href="{% url 'password_change' %}">Passwort ändern</a></div>{% icon "next" %}</li>
+    <li>{% icon "logout" %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Abmelden</button></form></li>
+  </ul>
 {% endblock %}
