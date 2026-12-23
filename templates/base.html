@@ -25,9 +25,9 @@
       {% nav_item "activity_create" "plus" "Neue Aktivität" css_class="nav-create" active_for="activity_spontaneous" %}
       {% nav_item "chats" "chat" "Chats" active_for="chat_detail" count=unread_chats %}
       {% nav_item "groups" "group" "Gruppen" css_class="wide-only" active_for="group_detail group_create group_edit group_delete" %}
-      {% nav_item "friends" "users" "Freunde" css_class="wide-only" count=friend_requests %}
+      {% nav_item "friends" "users" "Freunde" css_class="wide-only" active_for="user_page" count=friend_requests %}
       {% nav_item "notifications" "bell" "Mitteilungen" css_class="wide-only" count=new_notifications %}
-      {% nav_item "profile" "user" "Profil" active_for="settings password_change user_page" %}
+      {% nav_item "profile" "user" "Profil" active_for="settings password_change" %}
     {% else %}
       {% nav_item "login" "user" "Anmelden" active_for="register" %}
     {% endif %}

@@ -68,6 +68,8 @@ class SportLocationForm(forms.ModelForm):
 
     def __init__(self, *args, user, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["max_participants"].initial = 6
+        self.fields["max_participants"].widget.attrs["min"] = 2
         groups = groups_of(user)
         if self.instance.pk or not groups:
             # The group stays fixed, otherwise participants could lose access

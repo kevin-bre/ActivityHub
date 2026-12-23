@@ -23,7 +23,7 @@
           </div>
           <ul>
             {% for activity in location.upcoming %}
-              <li>{{ activity.sport.icon }} <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a><br><span class="muted">{% if activity.is_running %}läuft gerade bis {{ activity.end|date:"H:i" }}{% else %}{{ activity.start|date:"D, d.m., H:i" }}{% endif %} Uhr</span></li>
+              <li>{{ activity.sport.icon }}&nbsp; <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a><br><span class="muted">{% if activity.is_running %}läuft gerade bis {{ activity.end|date:"H:i" }}{% else %}{{ activity.start|date:"D, d.m., H:i" }}{% endif %} Uhr</span></li>
             {% empty %}
               <li class="muted">Gerade nichts geplant. Möglich: {{ location.sports.all|join:", " }}</li>
             {% endfor %}

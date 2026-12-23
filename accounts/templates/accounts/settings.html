@@ -16,7 +16,7 @@
       <legend>{{ form.favorite_sports.label }}</legend>
       {{ form.favorite_sports.errors }}
       <div class="chips wrap">
-        {% for box in form.favorite_sports %}<label class="chip">{{ box.tag }}{{ box.data.value.instance.icon }} {{ box.choice_label }}</label>{% endfor %}
+        {% for box in form.favorite_sports %}<label class="chip">{{ box.tag }}<span>{{ box.data.value.instance.icon }}</span>{{ box.choice_label }}</label>{% endfor %}
       </div>
     </fieldset>
     <fieldset>

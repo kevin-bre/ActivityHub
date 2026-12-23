@@ -7,8 +7,8 @@
   <h1>{{ title }}</h1>
   {% if not form.instance.pk %}
     <div class="tabs">
-      <a href="{% url 'activity_create' %}"{% if form.start %} aria-current="page"{% endif %}>{% icon "calendar" %} Geplant</a>
-      <a href="{% url 'activity_spontaneous' %}"{% if form.hours %} aria-current="page"{% endif %}>{% icon "bolt" %} Jetzt spontan</a>
+      <a href="{% url 'activity_create' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"{% if form.start %} aria-current="page"{% endif %}>{% icon "calendar" %} Geplant</a>
+      <a href="{% url 'activity_spontaneous' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}"{% if form.hours %} aria-current="page"{% endif %}>{% icon "bolt" %} Jetzt spontan</a>
     </div>
   {% endif %}
   <form class="form" method="post">
@@ -66,7 +66,7 @@
       <fieldset>
         <legend>{{ form.group.label }}</legend>
         {{ form.group.errors }}
-        <div class="chips wrap">{% for radio in form.group %}<label class="chip">{{ radio.tag }}{{ radio.data.value.instance.icon }} {{ radio.choice_label }}</label>{% endfor %}</div>
+        <div class="chips wrap">{% for radio in form.group %}<label class="chip">{{ radio.tag }}{% if radio.data.value %}<span>{{ radio.data.value.instance.icon }}</span>{% endif %}{{ radio.choice_label }}</label>{% endfor %}</div>
       </fieldset>
     {% endif %}
     {% if form.description %}

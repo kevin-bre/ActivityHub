@@ -115,8 +115,8 @@ class Command(BaseCommand):
                             activity=activity, author=User.objects.get(username=author), text=text
                         )
 
-        if not demo.chats.filter(group=None, members=lena).exists():
-            chat = Chat.objects.direct(demo, lena)
+        chat = Chat.objects.direct(demo, lena)
+        if not chat.messages.exists():
             Message.objects.create(chat=chat, author=lena, text="Hi! Hast du am Wochenende Zeit?")
 
         for name, description, sport, is_public, members, messages in GROUPS:

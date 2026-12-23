@@ -16,7 +16,7 @@
     {% if person.profile.bio %}<p class="full">{{ person.profile.bio }}</p>{% endif %}
     {% if person.profile.favorite_sports.all %}
       <div class="chips wrap full">
-        {% for sport in person.profile.favorite_sports.all %}<span class="badge">{{ sport.icon }} {{ sport }}</span>{% endfor %}
+        {% for sport in person.profile.favorite_sports.all %}<span class="badge"><span>{{ sport.icon }}</span> {{ sport }}</span>{% endfor %}
       </div>
     {% endif %}
     <dl class="stats full">

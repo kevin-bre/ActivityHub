@@ -235,6 +235,17 @@ class GroupActivityTests(CommunityTestCase):
         self.assertEqual(self.ben.notifications.count(), 1)
         self.assertEqual(self.carl.notifications.count(), 0)
 
+    def test_group_stays_selected_when_switching_to_spontaneous(self):
+        query = f"?group={self.group.pk}"
+        for name, other in (
+            ("activity_create", "activity_spontaneous"),
+            ("activity_spontaneous", "activity_create"),
+        ):
+            with self.subTest(name):
+                response = self.client.get(reverse(name) + query)
+                self.assertEqual(response.context["form"]["group"].value(), str(self.group.pk))
+                self.assertContains(response, reverse(other) + query)
+
     def test_activity_can_only_be_planned_for_own_groups(self):
         data = {
             "sport": self.sport.pk,

@@ -16,7 +16,8 @@ function showLocations() {
     const marker = L.marker([lat, lng], { title: name, alt: name }).addTo(markers);
     if (location.innerHTML) {
       // Keeps the popup clear of the zoom buttons in the top left corner
-      marker.bindPopup(location.innerHTML, { autoPanPaddingTopLeft: [55, 10], minWidth: 210 });
+      const maxWidth = Math.min(300, map.getSize().x - 120);
+      marker.bindPopup(location.innerHTML, { autoPanPaddingTopLeft: [55, 10], minWidth: 200, maxWidth });
     }
   }
   if (markers.getLayers().length) {

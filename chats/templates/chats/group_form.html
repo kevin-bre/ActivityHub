@@ -19,7 +19,7 @@
       <legend>{{ form.sport.label }}</legend>
       {{ form.sport.errors }}
       <div class="chips wrap">
-        {% for radio in form.sport %}<label class="chip">{{ radio.tag }}{{ radio.data.value.instance.icon|default:"👥" }} {{ radio.choice_label }}</label>{% endfor %}
+        {% for radio in form.sport %}<label class="chip">{{ radio.tag }}<span>{{ radio.data.value.instance.icon|default:"👥" }}</span>{{ radio.choice_label }}</label>{% endfor %}
       </div>
     </fieldset>
     <fieldset>

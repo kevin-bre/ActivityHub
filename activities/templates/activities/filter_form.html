@@ -11,7 +11,7 @@
     <legend class="visually-hidden">Sportart</legend>
     <div class="chips scroll">
       {% for radio in filter_form.sport %}
-        <label class="chip">{{ radio.tag }}{{ radio.data.value.instance.icon }} {{ radio.choice_label }}</label>
+        <label class="chip">{{ radio.tag }}{% if radio.data.value %}<span>{{ radio.data.value.instance.icon }}</span>{% endif %}{{ radio.choice_label }}</label>
       {% endfor %}
     </div>
   </fieldset>

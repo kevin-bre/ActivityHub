@@ -10,6 +10,8 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
+from chats.models import Chat, Group, Message
+
 from .models import Activity, Comment, Location, Sport
 
 
@@ -85,6 +87,12 @@ class DemoDataTests(TestCase):
         before = [model.objects.count() for model in models]
         self.load()
         self.assertEqual([model.objects.count() for model in models], before)
+
+    def test_running_twice_creates_no_duplicate_messages_or_groups(self):
+        call_command("load_demo_data", verbosity=0)
+        before = Message.objects.count(), Group.objects.count(), Chat.objects.count()
+        call_command("load_demo_data", verbosity=0)
+        self.assertEqual((Message.objects.count(), Group.objects.count(), Chat.objects.count()), before)
 
     def test_keeps_existing_data(self):
         user = get_user_model().objects.create_user("demo", password="own-password")
@@ -281,6 +289,12 @@ class ManageActivityTests(TestCase):
         self.assertEqual(form["level"].value(), "all")
         response = self.client.post(reverse("activity_create"), self.data | {"level": "weltklasse"})
         self.assertIn("level", response.context["form"].errors)
+
+    def test_number_of_people_starts_with_a_valid_value(self):
+        for name in ("activity_create", "activity_spontaneous"):
+            field = self.client.get(reverse(name)).context["form"]["max_participants"]
+            self.assertEqual(field.value(), 6)
+            self.assertIn('min="2"', str(field))
 
     def test_form_can_be_left_without_saving(self):
         for url, target in (

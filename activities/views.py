@@ -122,10 +122,14 @@ def activity_detail(request, pk):
     return render_detail(request, get_visible_activity(request, pk), CommentForm())
 
 
+def preselected(request):
+    """Location and group that links from the map or a group already bring along."""
+    return {"location": request.GET.get("location"), "group": request.GET.get("group")}
+
+
 @login_required
 def activity_create(request):
-    initial = {"location": request.GET.get("location"), "group": request.GET.get("group")}
-    form = ActivityForm(request.POST or None, initial=initial, user=request.user)
+    form = ActivityForm(request.POST or None, initial=preselected(request), user=request.user)
     if form.is_valid():
         form.instance.organizer = request.user
         return redirect("activity_detail", pk=form.save().pk)
@@ -136,7 +140,9 @@ def activity_create(request):
 
 @login_required
 def activity_spontaneous(request):
-    form = SpontaneousActivityForm(request.POST or None, user=request.user)
+    form = SpontaneousActivityForm(
+        request.POST or None, initial=preselected(request), user=request.user
+    )
     if form.is_valid():
         form.instance.organizer = request.user
         return redirect("activity_detail", pk=form.save().pk)

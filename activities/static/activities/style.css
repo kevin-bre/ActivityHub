@@ -89,6 +89,9 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   .nav-item[aria-current] { background: var(--tint); }
   .nav-create { order: -1; margin-bottom: 0.75rem; }
   .nav-create, .nav-create:hover, .nav-create[aria-current] { background: var(--green); color: white; font-weight: 600; }
+  .nav-item { position: relative; }
+  .nav .nav-icon { position: static; }
+  .nav .count { top: calc(50% - 0.625rem); right: 0.75rem; left: auto; }
   .nav-create .nav-icon { padding: 0; }
   .nav-create .nav-label { display: inline; }
   .phone-only { display: none !important; }
@@ -165,7 +168,8 @@ button:hover, .button:hover { background: var(--green-hover); }
 .activity .title { color: var(--text); font-size: 1.05rem; font-weight: 650; text-decoration: none; }
 .activity .title::after { position: absolute; inset: 0; border-radius: var(--radius); content: ""; }
 .activity .top, .activity .bottom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
-.activity .bottom { justify-content: space-between; margin-top: 0.6rem; font-size: 0.875rem; }
+.activity .bottom { margin-top: 0.6rem; font-size: 0.875rem; }
+.activity .bottom .badge { margin-left: auto; }
 .activity.is-cancelled .title { text-decoration: line-through; }
 .next-up { margin-bottom: 1.25rem; border-color: transparent; background: var(--green); color: white; }
 .next-up .title, .next-up .muted { color: white; }
@@ -222,6 +226,7 @@ textarea { display: block; resize: vertical; }
 .form.card { gap: 1.25rem; padding: 1.25rem; }
 .field > label, legend { display: block; margin-bottom: 0.5rem; padding: 0; font-weight: 600; }
 .field input:not([type=radio], [type=checkbox], [type=number]), .field textarea { width: 100%; }
+.field input[type=datetime-local] { max-width: 18rem; }
 .helptext { color: var(--muted); font-size: 0.875rem; }
 .helptext ul { margin: 0.25rem 0 0.5rem; padding-left: 1.1rem; list-style: disc; }
 .errorlist { margin-bottom: 0.4rem; color: var(--red); font-weight: 500; }
@@ -260,7 +265,7 @@ summary { cursor: pointer; }
 .comment .name { color: var(--text); font-weight: 600; text-decoration: none; }
 .delete { color: var(--red); font-size: 0.875rem; }
 .compose { display: flex; align-items: end; gap: 0.6rem; }
-.compose textarea { flex: 1; min-width: 0; min-height: 2.75rem; field-sizing: content; max-height: 9rem; }
+.compose textarea { flex: 1; resize: none; min-width: 0; min-height: 2.75rem; field-sizing: content; max-height: 9rem; }
 
 /* Map */
 #map { height: 13rem; border-radius: 12px; z-index: 0; }
