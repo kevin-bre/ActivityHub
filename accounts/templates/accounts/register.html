@@ -3,11 +3,13 @@
 {% block title %}Registrieren – ActivityHub{% endblock %}
 
 {% block content %}
-  <h1>Registrieren</h1>
-  <form class="card" method="post">
-    {% csrf_token %}
-    {{ form.as_div }}
-    <button>Konto anlegen</button>
-  </form>
-  <p>Schon ein Konto? <a href="{% url 'login' %}">Anmelden</a></p>
+  <div class="narrow">
+    <h1>Konto anlegen</h1>
+    <form class="form card" method="post">
+      {% csrf_token %}
+      {% include "form_fields.html" %}
+      <button>Konto anlegen</button>
+    </form>
+    <p style="margin-top: 1rem">Schon ein Konto? <a href="{% url 'login' %}">Anmelden</a></p>
+  </div>
 {% endblock %}

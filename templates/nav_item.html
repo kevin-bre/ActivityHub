@@ -1,0 +1,4 @@
+{% load ui %}<a class="nav-item {{ css_class }}" href="{{ url }}"{% if active %} aria-current="page"{% endif %}>
+  <span class="nav-icon">{% icon icon_name %}{% if count %}<span class="count">{{ count }}<span class="visually-hidden"> neu</span></span>{% endif %}</span>
+  <span class="nav-label">{{ label }}</span>
+</a>

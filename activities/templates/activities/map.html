@@ -1,34 +1,38 @@
 {% extends "base.html" %}
-{% load l10n static %}
+{% load l10n static ui %}
 
 {% block title %}Karte – ActivityHub{% endblock %}
+{% block body_class %}map-page{% endblock %}
 
 {% block head %}
   <link rel="stylesheet" href="{% static 'activities/leaflet/leaflet.css' %}">
 {% endblock %}
 
 {% block content %}
-  <h1>Karte</h1>
+  <h1 class="visually-hidden">Karte</h1>
   {% include "activities/filter_form.html" %}
   <noscript><p>Für die Karte muss JavaScript eingeschaltet sein.</p></noscript>
   <div id="map"></div>
   <div id="results" aria-live="polite">
     {% for location in locations %}
       <template data-lat="{{ location.latitude|unlocalize }}" data-lng="{{ location.longitude|unlocalize }}" data-name="{{ location }}">
-        <strong>{{ location }}</strong><br>
-        {{ location.address }}<br>
-        {{ location.sports.all|join:", " }}
-        <ul>
-          {% for activity in location.upcoming %}
-            <li><a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}, {% if activity.is_running %}läuft gerade bis {{ activity.end|date:"H:i" }}{% else %}{{ activity.start|date:"D, d.m., H:i" }}{% endif %} Uhr</a></li>
-          {% empty %}
-            <li>Gerade nichts geplant</li>
-          {% endfor %}
-        </ul>
-        <a href="{% url 'activity_create' %}?location={{ location.pk }}">Hier Aktivität anlegen</a>
+        <div class="popup">
+          <div>
+            <strong>{{ location }}</strong><br>
+            <span class="muted">{{ location.address }}</span>
+          </div>
+          <ul>
+            {% for activity in location.upcoming %}
+              <li>{{ activity.sport.icon }} <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a><br><span class="muted">{% if activity.is_running %}läuft gerade bis {{ activity.end|date:"H:i" }}{% else %}{{ activity.start|date:"D, d.m., H:i" }}{% endif %} Uhr</span></li>
+            {% empty %}
+              <li class="muted">Gerade nichts geplant. Möglich: {{ location.sports.all|join:", " }}</li>
+            {% endfor %}
+          </ul>
+          <a class="button" href="{% url 'activity_create' %}?location={{ location.pk }}">Hier etwas anlegen</a>
+        </div>
       </template>
     {% empty %}
-      <p>Keine passenden Orte.</p>
+      <p class="empty">Keine passenden Orte.</p>
     {% endfor %}
   </div>
   <script src="{% static 'activities/leaflet/leaflet.js' %}"></script>

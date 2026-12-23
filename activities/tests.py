@@ -463,7 +463,7 @@ class MapTests(TestCase):
         self.assertContains(self.client.get(reverse("map")), url)
         self.client.force_login(get_user_model().objects.get(username="lena"))
         form = self.client.get(url).context["form"]
-        self.assertRegex(str(form["location"]), rf'<option value="{self.park.pk}"[^>]* selected')
+        self.assertRegex(str(form["location"]), rf'value="{self.park.pk}"[^>]* checked')
         self.assertEqual(
             self.client.get(reverse("activity_create"), {"location": "abc"}).status_code, 200
         )
@@ -679,8 +679,52 @@ class LocationChoiceTests(TestCase):
         sports = " ".join(str(sport.pk) for sport in location.sports.all())
         for name in ("activity_create", "activity_spontaneous"):
             with self.subTest(name):
-                self.assertContains(
-                    self.client.get(reverse(name)),
-                    f'<option value="{location.pk}" data-sports="{sports}">Reesepark</option>',
-                    html=True,
+                self.assertRegex(
+                    self.client.get(reverse(name)).content.decode(),
+                    rf'data-sports="{sports}">\s*<input type="radio" name="location" value="{location.pk}"',
                 )
+
+
+class OverviewTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("anna")
+        self.sport = Sport.objects.create(name="Fußball", icon="⚽")
+        self.location = Location.objects.create(
+            name="Platz", address="Weg 1", latitude=48.3, longitude=10.9
+        )
+
+    def create_activity(self, **delta):
+        return Activity.objects.create(
+            sport=self.sport,
+            location=self.location,
+            organizer=self.user,
+            start=timezone.now() + timedelta(**delta),
+            max_participants=4,
+        )
+
+    def test_filter_by_time(self):
+        soon = self.create_activity(seconds=30)
+        this_week = self.create_activity(days=4)
+        later = self.create_activity(days=20)
+        for when, expected in (
+            ("today", [soon]),
+            ("week", [soon, this_week]),
+            ("", [soon, this_week, later]),
+        ):
+            with self.subTest(when):
+                response = self.client.get(reverse("home"), {"when": when})
+                self.assertEqual(list(response.context["activities"]), expected)
+
+    def test_day_label(self):
+        today = self.create_activity(seconds=30)
+        tomorrow = self.create_activity(days=1)
+        self.assertEqual(today.day_label, "Heute")
+        self.assertEqual(tomorrow.day_label, "Morgen")
+        self.assertIn(", ", self.create_activity(days=3).day_label)
+
+    def test_home_shows_next_own_activity(self):
+        self.create_activity(days=4)
+        first = self.create_activity(days=2)
+        self.assertNotIn("next_activity", self.client.get(reverse("home")).context)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("home")).context["next_activity"], first)

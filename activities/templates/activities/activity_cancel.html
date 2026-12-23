@@ -3,11 +3,13 @@
 {% block title %}Aktivität absagen – ActivityHub{% endblock %}
 
 {% block content %}
-  <h1>Aktivität absagen</h1>
-  <form class="card" method="post">
+  <form class="form card narrow" method="post">
     {% csrf_token %}
-    <p>Möchtest du „{{ activity }}“ wirklich absagen? Das lässt sich nicht rückgängig machen.</p>
-    <button class="danger">Absagen</button>
-    <a href="{% url 'activity_detail' activity.pk %}">Zurück</a>
+    <h1 style="margin: 0">Wirklich absagen?</h1>
+    <p style="margin: 0">„{{ activity }}“ wird für alle als abgesagt angezeigt. Das lässt sich nicht rückgängig machen.</p>
+    <div class="actions">
+      <button class="danger">Absagen</button>
+      <a class="button secondary" href="{% url 'activity_detail' activity.pk %}">Zurück</a>
+    </div>
   </form>
 {% endblock %}

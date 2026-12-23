@@ -8,7 +8,7 @@ from django.utils import timezone
 from accounts.models import Profile
 from activities.models import Activity, Comment, Location, Sport
 
-SPORTS = ["Fußball", "Basketball", "Volleyball", "Laufen"]
+SPORTS = {"Fußball": "⚽", "Basketball": "🏀", "Volleyball": "🏐", "Laufen": "🏃"}
 
 # Name, address, latitude, longitude, sports (coordinates from OpenStreetMap)
 LOCATIONS = [
@@ -51,8 +51,8 @@ class Command(BaseCommand):
         if not Profile.objects.filter(user=demo).exists():
             Profile.objects.create(user=demo).following.add(User.objects.get(username="lena"))
 
-        for name in SPORTS:
-            Sport.objects.get_or_create(name=name)
+        for name, icon in SPORTS.items():
+            Sport.objects.get_or_create(name=name, defaults={"icon": icon})
 
         for name, address, latitude, longitude, sports in LOCATIONS:
             location, created = Location.objects.get_or_create(

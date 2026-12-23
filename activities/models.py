@@ -1,11 +1,15 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.formats import date_format
 
 
 class Sport(models.Model):
     name = models.CharField("Name", max_length=50, unique=True)
+    icon = models.CharField("Symbol", max_length=10, default="🏅", help_text="Ein Emoji")
 
     class Meta:
         ordering = ["name"]
@@ -110,6 +114,19 @@ class Activity(models.Model):
     @property
     def is_running(self):
         return self.is_open and self.start <= timezone.now()
+
+    @property
+    def day_label(self):
+        """Heading under which lists show this activity."""
+        if self.is_running:
+            return "Läuft gerade"
+        day = timezone.localdate(self.start)
+        today = timezone.localdate()
+        if day == today:
+            return "Heute"
+        if day == today + timedelta(days=1):
+            return "Morgen"
+        return date_format(day, "l, j. F" if day.year == today.year else "l, j. F Y")
 
     # Both use all() so that lists can load the participants with prefetch_related
     @property

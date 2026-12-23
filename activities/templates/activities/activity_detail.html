@@ -1,82 +1,118 @@
 {% extends "base.html" %}
+{% load l10n static ui %}
 
 {% block title %}{{ activity.sport }} – ActivityHub{% endblock %}
 
+{% block head %}
+  <link rel="stylesheet" href="{% static 'activities/leaflet/leaflet.css' %}">
+{% endblock %}
+
 {% block content %}
-  <h1>{{ activity.sport }}</h1>
-  {% if activity.cancelled %}<p class="cancelled">Abgesagt</p>{% endif %}
-  {% if activity.is_running %}<p class="running">Läuft gerade</p>{% endif %}
-  <div class="card">
-    <dl>
-      <dt>Wann</dt>
-      <dd>{{ activity.start|date:"l, d.m.Y, H:i" }}{% if activity.end %} bis {{ activity.end|date:"H:i" }}{% endif %} Uhr</dd>
-      <dt>Wo</dt>
-      <dd>{{ activity.location }}<br>{{ activity.location.address }}</dd>
-      <dt>Veranstaltet von</dt>
-      <dd><a href="{% url 'user_page' activity.organizer.username %}">{{ activity.organizer }}</a></dd>
-      <dt>Niveau</dt>
-      <dd>{{ activity.get_level_display }}</dd>
-      <dt>Teilnehmer</dt>
-      <dd>
-        {{ activity.participant_count }} von {{ activity.max_participants }}
-        {% if activity.is_open %}({% if activity.free_places %}noch {{ activity.free_places }} frei{% else %}ausgebucht{% endif %}){% endif %}
-        {% if user.is_authenticated %}
-          <ul>
-            {% for participant in activity.participants.all %}<li><a href="{% url 'user_page' participant.username %}">{{ participant }}</a></li>{% endfor %}
-          </ul>
-        {% endif %}
-      </dd>
-    </dl>
-    {% if activity.description %}{{ activity.description|linebreaks }}{% endif %}
+  <a class="back" href="{% url 'home' %}">{% icon "back" %} Entdecken</a>
+  <div class="hero">
+    <span class="tile large" aria-hidden="true">{{ activity.sport.icon }}</span>
+    <div>
+      <h1>{{ activity.sport }}</h1>
+      {% if activity.cancelled %}<span class="badge cancelled">Abgesagt</span>{% endif %}
+      {% if activity.is_running %}<span class="badge running">Läuft gerade</span>{% endif %}
+      <span class="badge">{{ activity.get_level_display }}</span>
+    </div>
   </div>
-  {% if activity.is_open %}
-    {% if activity.organizer == user and activity.is_running %}
-      <form method="post" action="{% url 'activity_end' activity.pk %}">
-        {% csrf_token %}
-        <p><button class="secondary">Beenden</button></p>
-      </form>
-    {% elif activity.organizer == user %}
-      <p>
-        <a class="button" href="{% url 'activity_edit' activity.pk %}">Bearbeiten</a>
-        <a class="button danger" href="{% url 'activity_cancel' activity.pk %}">Absagen</a>
-      </p>
-    {% elif not user.is_authenticated %}
-      <p><a class="button" href="{% url 'login' %}?next={{ request.path }}">Anmelden, um mitzumachen</a></p>
-    {% elif user in activity.participants.all %}
-      <form method="post" action="{% url 'activity_leave' activity.pk %}">
-        {% csrf_token %}
-        <p>Du bist dabei. <button class="secondary">Verlassen</button></p>
-      </form>
-    {% elif activity.free_places %}
-      <form method="post" action="{% url 'activity_join' activity.pk %}">
-        {% csrf_token %}
-        <p><button>Beitreten</button></p>
-      </form>
+  <div class="stack">
+    <section class="card">
+      <ul class="facts">
+        <li>{% icon "calendar" %}<div><strong>{{ activity.start|date:"l, j. F Y" }}</strong><span class="muted">{{ activity.start|date:"H:i" }}{% if activity.end %} bis {{ activity.end|date:"H:i" }}{% endif %} Uhr</span></div></li>
+        <li>{% icon "pin" %}<div><strong>{{ activity.location }}</strong><span class="muted">{{ activity.location.address }}</span></div></li>
+        <li>{% icon "user" %}<div><strong><a href="{% url 'user_page' activity.organizer.username %}">{{ activity.organizer }}</a></strong><span class="muted">organisiert das</span></div></li>
+      </ul>
+      {% if activity.description %}<div style="margin-top: 1rem">{{ activity.description|linebreaks }}</div>{% endif %}
+      <div id="map" role="img" aria-label="Karte mit {{ activity.location }}"></div>
+      <div id="results" hidden>
+        <template data-lat="{{ activity.location.latitude|unlocalize }}" data-lng="{{ activity.location.longitude|unlocalize }}" data-name="{{ activity.location }}"></template>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>{{ activity.participant_count }} von {{ activity.max_participants }} dabei</h2>
+      <div class="places"><span style="width: {% widthratio activity.participant_count activity.max_participants 100 %}%"></span></div>
+      {% if user.is_authenticated %}
+        <div class="people">
+          {% for participant in activity.participants.all %}
+            <a class="person" href="{% url 'user_page' participant.username %}">{% avatar participant "small" %} {{ participant }}</a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted" style="margin: 0">Wer dabei ist, siehst du nach dem Anmelden.</p>
+      {% endif %}
+    </section>
+
+    {% if activity.is_open %}
+      <div class="action-bar">
+        {% if activity.organizer == user and activity.is_running %}
+          <span>Du bist gerade vor Ort.</span>
+          <form method="post" action="{% url 'activity_end' activity.pk %}">
+            {% csrf_token %}
+            <button class="secondary">Beenden</button>
+          </form>
+        {% elif activity.organizer == user %}
+          <span>Du organisierst das.</span>
+          <span class="actions">
+            <a class="button secondary" href="{% url 'activity_edit' activity.pk %}">Bearbeiten</a>
+            <a class="button danger" href="{% url 'activity_cancel' activity.pk %}">Absagen</a>
+          </span>
+        {% elif not user.is_authenticated %}
+          <span>{% if activity.free_places %}Noch {{ activity.free_places }} frei{% else %}Ausgebucht{% endif %}</span>
+          <a class="button" href="{% url 'login' %}?next={{ request.path }}">Mitmachen</a>
+        {% elif user in activity.participants.all %}
+          <span>Du bist dabei.</span>
+          <form method="post" action="{% url 'activity_leave' activity.pk %}">
+            {% csrf_token %}
+            <button class="secondary">Verlassen</button>
+          </form>
+        {% elif activity.free_places %}
+          <span>Noch {{ activity.free_places }} frei</span>
+          <form method="post" action="{% url 'activity_join' activity.pk %}">
+            {% csrf_token %}
+            <button>Ich bin dabei</button>
+          </form>
+        {% else %}
+          <span>Leider ausgebucht</span>
+        {% endif %}
+      </div>
     {% endif %}
-  {% endif %}
-  {% if user.is_authenticated %}
-    <h2 id="kommentare">Kommentare</h2>
-    <ul class="comments">
-      {% for comment in comments %}
-        <li class="card">
-          <a href="{% url 'user_page' comment.author.username %}">{{ comment.author }}</a>
-          <span class="helptext">{{ comment.created|date:"d.m.Y, H:i" }} Uhr</span>
-          {{ comment.text|linebreaks }}
-          {% if user == comment.author or user == activity.organizer %}
-            <form method="post" action="{% url 'comment_delete' comment.pk %}">
-              {% csrf_token %}
-              <button class="link delete">Löschen</button>
-            </form>
-          {% endif %}
-        </li>
-      {% empty %}
-        <li>Noch keine Kommentare.</li>
-      {% endfor %}
-    </ul>
-    <form class="card" method="post" action="{% url 'comment_create' activity.pk %}">
-      {% csrf_token %}
-      {{ comment_form.as_div }}
-      <button>Kommentieren</button>
-    </form>
-  {% endif %}
+
+    {% if user.is_authenticated %}
+      <section class="card" id="kommentare">
+        <h2>Fragen und Kommentare</h2>
+        <ul class="comments">
+          {% for comment in comments %}
+            <li class="comment">
+              {% avatar comment.author %}
+              <div class="grow">
+                <a class="name" href="{% url 'user_page' comment.author.username %}">{{ comment.author }}</a>
+                <span class="muted small">{{ comment.created|date:"d.m., H:i" }}</span>
+                {{ comment.text|linebreaks }}
+                {% if user == comment.author or user == activity.organizer %}
+                  <form method="post" action="{% url 'comment_delete' comment.pk %}">
+                    {% csrf_token %}
+                    <button class="link delete">Löschen</button>
+                  </form>
+                {% endif %}
+              </div>
+            </li>
+          {% empty %}
+            <li class="muted">Noch keine Kommentare.</li>
+          {% endfor %}
+        </ul>
+        {{ comment_form.text.errors }}
+        <form class="compose" method="post" action="{% url 'comment_create' activity.pk %}">
+          {% csrf_token %}
+          {{ comment_form.text }}
+          <button class="round" aria-label="Kommentar senden">{% icon "send" %}</button>
+        </form>
+      </section>
+    {% endif %}
+  </div>
+  <script src="{% static 'activities/leaflet/leaflet.js' %}"></script>
+  <script src="{% static 'activities/map.js' %}"></script>
 {% endblock %}

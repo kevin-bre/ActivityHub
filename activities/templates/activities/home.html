@@ -1,15 +1,40 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 
 {% block content %}
-  <h1>Nächste Aktivitäten</h1>
-  <p>
-    <a class="button" href="{% url 'activity_create' %}">Aktivität anlegen</a>
-    <a class="button" href="{% url 'activity_spontaneous' %}">Jetzt spontan</a>
-  </p>
+  {% if user.is_authenticated %}
+    <div class="page-head">
+      <h1>Hallo {{ user.username }}!</h1>
+      <a class="button secondary" href="{% url 'activity_spontaneous' %}">{% icon "bolt" %} Jetzt spontan</a>
+    </div>
+    {% if next_activity %}
+      <div class="activity next-up">
+        <span class="tile" aria-hidden="true">{{ next_activity.sport.icon }}</span>
+        <div class="body">
+          <div class="muted small">Dein nächster Termin</div>
+          <a class="title" href="{% url 'activity_detail' next_activity.pk %}">{{ next_activity.sport }} · {{ next_activity.day_label }}</a>
+          <div class="muted">{% if next_activity.is_running %}bis {{ next_activity.end|date:"H:i" }}{% else %}{{ next_activity.start|date:"H:i" }}{% endif %} Uhr · {{ next_activity.location }}</div>
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <section class="welcome">
+      <h1>Sport macht zusammen mehr Spaß</h1>
+      <p>Finde Leute und Orte für Fußball, Laufen und mehr in Augsburg, oder leg selbst etwas an.</p>
+      <div class="actions">
+        <a class="button" href="{% url 'register' %}">Konto anlegen</a>
+        <a class="button outline" href="{% url 'login' %}">Anmelden</a>
+      </div>
+    </section>
+  {% endif %}
   {% include "activities/filter_form.html" %}
   <div id="results" aria-live="polite">
-    {% include "activities/activity_list.html" %}
+    {% if is_filtered %}<p class="muted">{{ activities|length }} Treffer · <a href="{% url 'home' %}">Filter zurücksetzen</a></p>{% endif %}
+    {% if is_filtered %}
+      {% include "activities/activity_list.html" with empty_text="Keine passenden Aktivitäten." %}
+    {% else %}
+      {% include "activities/activity_list.html" %}
+    {% endif %}
   </div>
   <script src="{% static 'activities/filter.js' %}"></script>
 {% endblock %}

@@ -1,13 +1,39 @@
+{% load ui %}
 <form class="filter" id="filter" method="get">
-  {{ filter_form.q.label_tag }}
-  {{ filter_form.q }}
-  <datalist id="suggestions">
-    {% for suggestion in suggestions %}<option value="{{ suggestion }}">{% endfor %}
-  </datalist>
-  <span>{{ filter_form.sport.label_tag }} {{ filter_form.sport }}</span>
-  <span>{{ filter_form.level.label_tag }} {{ filter_form.level }}</span>
-  {% if user.is_authenticated %}
-    <label>{{ filter_form.followed }} {{ filter_form.followed.label }}</label>
-  {% endif %}
+  <div class="search">
+    {% icon "search" %}
+    {{ filter_form.q }}
+    <datalist id="suggestions">
+      {% for suggestion in suggestions %}<option value="{{ suggestion }}">{% endfor %}
+    </datalist>
+  </div>
+  <fieldset>
+    <legend class="visually-hidden">Sportart</legend>
+    <div class="chips scroll">
+      {% for radio in filter_form.sport %}
+        <label class="chip">{{ radio.tag }}{{ radio.data.value.instance.icon }} {{ radio.choice_label }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <details{% if more_filters %} open{% endif %}>
+    <summary class="chip">{% icon "filter" %} Weitere Filter</summary>
+    <div class="card">
+      <fieldset>
+        <legend>{{ filter_form.when.label }}</legend>
+        <div class="chips wrap">
+          {% for radio in filter_form.when %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{{ filter_form.level.label }}</legend>
+        <div class="chips wrap">
+          {% for radio in filter_form.level %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}
+        </div>
+      </fieldset>
+      {% if user.is_authenticated %}
+        <div class="chips"><label class="chip">{{ filter_form.followed }}{% icon "users" %} {{ filter_form.followed.label }}</label></div>
+      {% endif %}
+    </div>
+  </details>
   <noscript><button>Filtern</button></noscript>
 </form>

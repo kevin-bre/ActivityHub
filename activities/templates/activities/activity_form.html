@@ -1,15 +1,77 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 
 {% block title %}{{ title }} – ActivityHub{% endblock %}
 
 {% block content %}
   <h1>{{ title }}</h1>
-  <form class="card" method="post">
+  {% if not form.instance.pk %}
+    <div class="tabs">
+      <a href="{% url 'activity_create' %}"{% if form.start %} aria-current="page"{% endif %}>{% icon "calendar" %} Geplant</a>
+      <a href="{% url 'activity_spontaneous' %}"{% if form.hours %} aria-current="page"{% endif %}>{% icon "bolt" %} Jetzt spontan</a>
+    </div>
+  {% endif %}
+  <form class="form" method="post">
     {% csrf_token %}
-    {{ form.as_div }}
-    <button>Speichern</button>
-    <a class="button secondary" href="{% if form.instance.pk %}{% url 'activity_detail' form.instance.pk %}{% else %}{% url 'home' %}{% endif %}">Abbrechen</a>
+    {{ form.non_field_errors }}
+    <fieldset>
+      <legend>Was möchtest du machen?</legend>
+      {{ form.sport.errors }}
+      <div class="choices" id="sports">
+        {% for radio in form.sport %}
+          <label class="choice">{{ radio.tag }}<span class="tile" aria-hidden="true">{{ radio.data.value.instance.icon }}</span><strong>{{ radio.choice_label }}</strong></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Wo?</legend>
+      {{ form.location.errors }}
+      <div class="choices wide" id="locations">
+        {% for radio in form.location %}
+          <label class="choice" data-sports="{% for sport in radio.data.value.instance.sports.all %}{{ sport.pk }}{% if not forloop.last %} {% endif %}{% endfor %}">
+            {{ radio.tag }}{% icon "pin" %}
+            <span class="grow"><strong>{{ radio.choice_label }}</strong><span class="muted small">{{ radio.data.value.instance.address }}</span></span>
+          </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% if form.start %}
+      <div class="field">
+        <label for="{{ form.start.id_for_label }}">Wann?</label>
+        {{ form.start.errors }}{{ form.start }}
+      </div>
+    {% endif %}
+    {% if form.hours %}
+      <fieldset>
+        <legend>{{ form.hours.label }}</legend>
+        {{ form.hours.errors }}
+        <div class="chips wrap">{% for radio in form.hours %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+      </fieldset>
+    {% endif %}
+    <div class="field">
+      <label for="{{ form.max_participants.id_for_label }}">Wie viele Leute, dich mitgezählt?</label>
+      {{ form.max_participants.errors }}
+      <div class="stepper">
+        <button type="button" class="round secondary" data-step="-1" aria-label="Eine Person weniger">{% icon "minus" %}</button>
+        {{ form.max_participants }}
+        <button type="button" class="round secondary" data-step="1" aria-label="Eine Person mehr">{% icon "plus" %}</button>
+      </div>
+    </div>
+    <fieldset>
+      <legend>Für welches Niveau?</legend>
+      {{ form.level.errors }}
+      <div class="chips wrap">{% for radio in form.level %}<label class="chip">{{ radio.tag }}{{ radio.choice_label }}</label>{% endfor %}</div>
+    </fieldset>
+    {% if form.description %}
+      <div class="field">
+        <label for="{{ form.description.id_for_label }}">Was sollten die anderen wissen? <span class="muted">(freiwillig)</span></label>
+        {{ form.description.errors }}{{ form.description }}
+      </div>
+    {% endif %}
+    <div class="actions">
+      <button>{% if form.instance.pk %}Speichern{% elif form.hours %}Jetzt starten{% else %}Aktivität anlegen{% endif %}</button>
+      <a class="button secondary" href="{% if form.instance.pk %}{% url 'activity_detail' form.instance.pk %}{% else %}{% url 'home' %}{% endif %}">Abbrechen</a>
+    </div>
   </form>
   <script src="{% static 'activities/activity_form.js' %}"></script>
 {% endblock %}

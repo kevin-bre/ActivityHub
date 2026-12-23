@@ -14,40 +14,45 @@ class ActivityFilterForm(forms.Form):
             attrs={
                 "type": "search",
                 "list": "suggestions",
+                "aria-label": "Suche",
                 "placeholder": "Sportart, Ort oder Stichwort",
             }
         ),
     )
     sport = forms.ModelChoiceField(
-        Sport.objects.all(), required=False, label="Sportart", empty_label="Alle Sportarten"
+        Sport.objects.all(),
+        required=False,
+        blank=True,
+        label="Sportart",
+        empty_label="Alle",
+        widget=forms.RadioSelect,
+    )
+    when = forms.ChoiceField(
+        choices=[("", "Egal"), ("today", "Heute"), ("week", "Nächste 7 Tage")],
+        required=False,
+        label="Wann",
+        widget=forms.RadioSelect,
     )
     level = forms.ChoiceField(
         choices=[
-            ("", "Alle anzeigen"),
+            ("", "Egal"),
             *(choice for choice in Activity.Level.choices if choice[0] != Activity.Level.ALL),
         ],
         required=False,
         label="Niveau",
+        widget=forms.RadioSelect,
     )
     followed = forms.BooleanField(required=False, label="Nur Leute, denen ich folge")
-
-
-class LocationSelect(forms.Select):
-    """Adds the sports of every location, activity_form.js uses them to hide other locations."""
-
-    def create_option(self, name, value, *args, **kwargs):
-        option = super().create_option(name, value, *args, **kwargs)
-        if value:
-            sports = value.instance.sports.all()
-            option["attrs"]["data-sports"] = " ".join(str(sport.pk) for sport in sports)
-        return option
 
 
 class SportLocationForm(forms.ModelForm):
     """Checks that the chosen sport is available at the chosen location."""
 
+    sport = forms.ModelChoiceField(
+        Sport.objects.all(), label="Sportart", widget=forms.RadioSelect
+    )
     location = forms.ModelChoiceField(
-        Location.objects.prefetch_related("sports"), label="Ort", widget=LocationSelect
+        Location.objects.prefetch_related("sports"), label="Ort", widget=forms.RadioSelect
     )
 
     def clean(self):
@@ -69,7 +74,7 @@ class ActivityForm(SportLocationForm):
             "start": forms.DateTimeInput(
                 attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"
             ),
-            "level": forms.RadioSelect(attrs={"class": "choice"}),
+            "level": forms.RadioSelect,
             "description": forms.Textarea(attrs={"rows": 4}),
         }
 
@@ -94,13 +99,13 @@ class SpontaneousActivityForm(SportLocationForm):
         choices=[(1, "1 Stunde"), (2, "2 Stunden"), (3, "3 Stunden")],
         coerce=int,
         initial=1,
-        widget=forms.RadioSelect(attrs={"class": "choice"}),
+        widget=forms.RadioSelect,
     )
 
     class Meta:
         model = Activity
         fields = ["sport", "location", "max_participants", "level"]
-        widgets = {"level": forms.RadioSelect(attrs={"class": "choice"})}
+        widgets = {"level": forms.RadioSelect}
 
     def save(self, commit=True):
         self.instance.start = timezone.now()
@@ -112,4 +117,6 @@ class CommentForm(forms.ModelForm):
     class Meta:
         model = Comment
         fields = ["text"]
-        widgets = {"text": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"text": forms.Textarea(
+                attrs={"rows": 1, "placeholder": "Frag etwas oder sag Hallo", "aria-label": "Kommentar"}
+            )}

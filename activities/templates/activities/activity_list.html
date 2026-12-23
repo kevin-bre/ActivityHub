@@ -1,18 +1,13 @@
-<ul class="activities">
-  {% for activity in activities %}
-    <li>
-      <a href="{% url 'activity_detail' activity.pk %}">{{ activity.sport }}</a>
-      {% if activity.cancelled %}<strong class="cancelled">Abgesagt</strong>{% endif %}
-      {% if activity.is_running %}
-        <strong class="running">Läuft gerade, bis {{ activity.end|date:"H:i" }} Uhr</strong>
-      {% else %}
-        <span>{{ activity.start|date:"D, d.m.Y, H:i" }} Uhr</span>
-      {% endif %}
-      <span>{{ activity.location }}</span>
-      <span>{{ activity.get_level_display }}</span>
-      <span>{{ activity.participant_count }} von {{ activity.max_participants }} Personen dabei</span>
-    </li>
-  {% empty %}
-    <li>{% if is_filtered %}Keine passenden Aktivitäten.{% else %}Noch keine Aktivitäten.{% endif %}</li>
-  {% endfor %}
-</ul>
+{% load ui %}
+{% regroup activities by day_label as days %}
+{% for day in days %}
+  <h3 class="day{% if day.grouper == "Läuft gerade" %} running{% endif %}">{{ day.grouper }}</h3>
+  <ul class="activities">
+    {% for activity in day.list %}{% include "activities/activity_card.html" %}{% endfor %}
+  </ul>
+{% empty %}
+  <div class="empty">
+    <p>{{ empty_text|default:"Noch keine Aktivitäten." }}</p>
+    {% if user.is_authenticated %}<p><a href="{% url 'activity_create' %}">Selbst etwas anlegen</a></p>{% endif %}
+  </div>
+{% endfor %}

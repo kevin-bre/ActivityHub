@@ -13,10 +13,11 @@ function showLocations() {
   markers.clearLayers();
   for (const location of document.querySelectorAll("#results template")) {
     const { lat, lng, name } = location.dataset;
-    L.marker([lat, lng], { title: name, alt: name })
+    const marker = L.marker([lat, lng], { title: name, alt: name }).addTo(markers);
+    if (location.innerHTML) {
       // Keeps the popup clear of the zoom buttons in the top left corner
-      .bindPopup(location.innerHTML, { autoPanPaddingTopLeft: [55, 10] })
-      .addTo(markers);
+      marker.bindPopup(location.innerHTML, { autoPanPaddingTopLeft: [55, 10], minWidth: 210 });
+    }
   }
   if (markers.getLayers().length) {
     // Without animation, because clicks on a marker get lost while the map is zooming

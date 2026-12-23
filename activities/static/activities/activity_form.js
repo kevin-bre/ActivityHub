@@ -1,18 +1,22 @@
-// Offers only locations where the chosen sport is possible. Options are removed instead of
-// hidden, because Safari still shows hidden ones.
-const sportSelect = document.getElementById("id_sport");
-const locationSelect = document.getElementById("id_location");
-const allOptions = [...locationSelect.options];
+// Shows only locations where the chosen sport is possible
+const locations = document.querySelectorAll("#locations label");
 
 function showMatchingLocations() {
-  const sport = sportSelect.value;
-  const chosen = locationSelect.value;
-  const matching = allOptions.filter(
-    (option) => !sport || !option.value || option.dataset.sports.split(" ").includes(sport)
-  );
-  locationSelect.replaceChildren(...matching);
-  locationSelect.value = matching.some((option) => option.value === chosen) ? chosen : "";
+  const sport = document.querySelector("#sports input:checked")?.value;
+  for (const label of locations) {
+    label.hidden = Boolean(sport) && !label.dataset.sports.split(" ").includes(sport);
+    if (label.hidden) label.querySelector("input").checked = false;
+  }
 }
 
-sportSelect.addEventListener("change", showMatchingLocations);
+document.getElementById("sports").addEventListener("change", showMatchingLocations);
 showMatchingLocations();
+
+// Plus and minus buttons for the number of people
+for (const button of document.querySelectorAll("[data-step]")) {
+  button.addEventListener("click", () => {
+    const input = document.getElementById("id_max_participants");
+    if (button.dataset.step > 0) input.stepUp();
+    else input.stepDown();
+  });
+}

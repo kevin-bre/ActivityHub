@@ -1,30 +1,31 @@
-{% load static %}<!DOCTYPE html>
+{% load static ui %}<!DOCTYPE html>
 <html lang="de" data-theme="{{ user.profile.theme|default:"auto" }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17694a">
   <title>{% block title %}ActivityHub{% endblock %}</title>
+  <link rel="manifest" href="{% static 'activities/manifest.json' %}">
+  <link rel="icon" href="{% static 'activities/logo.svg' %}">
   <link rel="stylesheet" href="{% static 'activities/style.css' %}">
   {% block head %}{% endblock %}
 </head>
-<body>
-  <header>
-    <nav>
-      <a class="brand" href="{% url 'home' %}">ActivityHub</a>
-      <a href="{% url 'map' %}">Karte</a>
-      {% if user.is_authenticated %}
-        <a href="{% url 'profile' %}">Profil</a>
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button class="link">Abmelden</button>
-        </form>
-      {% else %}
-        <a href="{% url 'login' %}">Anmelden</a>
-        <a href="{% url 'register' %}">Registrieren</a>
-      {% endif %}
-    </nav>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#content">Zum Inhalt springen</a>
+  <header class="topbar">
+    <a class="brand" href="{% url 'home' %}"><img src="{% static 'activities/logo.svg' %}" alt="" width="32" height="32">ActivityHub</a>
   </header>
-  <main>
+  <nav class="nav" aria-label="Hauptnavigation">
+    {% nav_item "home" "compass" "Entdecken" active_for="activity_detail" %}
+    {% nav_item "map" "map" "Karte" %}
+    {% if user.is_authenticated %}
+      {% nav_item "activity_create" "plus" "Neue Aktivität" css_class="nav-create" active_for="activity_spontaneous" %}
+      {% nav_item "profile" "user" "Profil" active_for="settings password_change user_page" %}
+    {% else %}
+      {% nav_item "login" "user" "Anmelden" active_for="register" %}
+    {% endif %}
+  </nav>
+  <main id="content">
     {% for message in messages %}<p class="message" role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>

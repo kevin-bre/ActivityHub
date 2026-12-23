@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
@@ -25,6 +27,7 @@ def filter_activities(request):
     sport = filter_form.cleaned_data.get("sport")
     words = filter_form.cleaned_data.get("q", "").split()
     level = filter_form.cleaned_data.get("level")
+    when = filter_form.cleaned_data.get("when")
     followed = filter_form.cleaned_data.get("followed", False)
     if sport:
         activities = activities.filter(sport=sport)
@@ -35,6 +38,10 @@ def filter_activities(request):
             | Q(location__address__icontains=word)
             | Q(description__icontains=word)
         )
+    if when:
+        days = 1 if when == "today" else 7
+        midnight = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+        activities = activities.filter(start__lt=midnight + timedelta(days=days))
     if level:
         activities = activities.filter(level__in=[level, Activity.Level.ALL])
     if followed:
@@ -44,14 +51,18 @@ def filter_activities(request):
         "suggestions": sorted(suggestions),
         "sport": sport,
         "words": words,
-        "only_activities": bool(level or followed),
-        "is_filtered": bool(sport or words or level or followed),
+        "more_filters": bool(when or level or followed),
+        "is_filtered": bool(sport or words or when or level or followed),
     }
 
 
 def home(request):
     activities, context = filter_activities(request)
-    return render(request, "activities/home.html", context | {"activities": activities})
+    context["activities"] = activities
+    if request.user.is_authenticated:
+        joined = request.user.joined_activities.upcoming()
+        context["next_activity"] = joined.select_related("sport", "location").first()
+    return render(request, "activities/home.html", context)
 
 
 def activity_map(request):
@@ -63,8 +74,8 @@ def activity_map(request):
         matching = matching.filter(
             Q(name__icontains=word) | Q(address__icontains=word) | Q(sports__name__icontains=word)
         )
-    if context["only_activities"]:
-        # Locations have no level or followers, so only their activities count
+    if context["more_filters"]:
+        # These filters only fit activities, so locations without a match are left out
         matching = matching.none()
     matching_ids = set(matching.values_list("pk", flat=True))
 
